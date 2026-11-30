@@ -77,4 +77,147 @@
         </addColumn>
     </changeSet>
 
+    <changeSet id="003-create-menu-table" author="inmaytide" objectQuotingStrategy="QUOTE_ONLY_RESERVED_WORDS">
+        <createTable tableName="t_menu" remarks="功能菜单">
+            <column name="id" type="varchar(32)" remarks="主键">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="tenant_id" type="varchar(64)" remarks="所属租户, 后台管理菜单为空"/>
+            <column name="parent_id" type="varchar(32)" remarks="父级菜单ID"/>
+            <column name="type" type="varchar(16)" remarks="菜单类型: ADMIN=后台管理, NORMAL=正常菜单">
+                <constraints nullable="false"/>
+            </column>
+            <column name="code" type="varchar(64)" remarks="菜单编码">
+                <constraints nullable="false"/>
+            </column>
+            <column name="name" type="varchar(64)" remarks="菜单名称">
+                <constraints nullable="false"/>
+            </column>
+            <column name="path" type="varchar(256)" remarks="前端路由地址"/>
+            <column name="component" type="varchar(256)" remarks="前端组件"/>
+            <column name="icon" type="varchar(64)" remarks="菜单图标"/>
+            <column name="module_code" type="varchar(64)" remarks="所属功能模块编码, 正常菜单必填"/>
+            <column name="visible" type="int" defaultValueNumeric="1" remarks="是否显示: 1显示, 0隐藏">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="int" defaultValueNumeric="1" remarks="状态: 1启用, 0禁用">
+                <constraints nullable="false"/>
+            </column>
+            <column name="show_order" type="int" defaultValueNumeric="0" remarks="排序字段">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="varchar(32)" remarks="创建人"/>
+            <column name="created_at" type="timestamp" defaultValueDate="now()" remarks="创建时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_by" type="varchar(32)" remarks="更新人"/>
+            <column name="updated_at" type="timestamp" defaultValueDate="now()" remarks="更新时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="int" defaultValueNumeric="0" remarks="版本号">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deleted" type="int" defaultValueNumeric="0" remarks="逻辑删除">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createIndex tableName="t_menu" indexName="idx_menu_tenant_type">
+            <column name="tenant_id"/>
+            <column name="type"/>
+        </createIndex>
+        <createIndex tableName="t_menu" indexName="idx_menu_module_code">
+            <column name="module_code"/>
+        </createIndex>
+        <createIndex tableName="t_menu" indexName="idx_menu_parent_id">
+            <column name="parent_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="004-seed-admin-menus" author="inmaytide">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(1) FROM `t_menu` WHERE `type` = 'ADMIN'</sqlCheck>
+        </preConditions>
+        <insert tableName="t_menu">
+            <column name="id" value="a1000000000000000000000000000001"/>
+            <column name="type" value="ADMIN"/>
+            <column name="code" value="ADMIN_ROOT"/>
+            <column name="name" value="后台管理"/>
+            <column name="icon" value="⚙"/>
+            <column name="visible" valueNumeric="1"/>
+            <column name="status" valueNumeric="1"/>
+            <column name="show_order" valueNumeric="0"/>
+            <column name="created_by" value="9999"/>
+        </insert>
+        <insert tableName="t_menu">
+            <column name="id" value="a1000000000000000000000000000002"/>
+            <column name="parent_id" value="a1000000000000000000000000000001"/>
+            <column name="type" value="ADMIN"/>
+            <column name="code" value="ADMIN_MODULE"/>
+            <column name="name" value="功能模块管理"/>
+            <column name="path" value="/system/modules"/>
+            <column name="component" value="system/module/index"/>
+            <column name="icon" value="▦"/>
+            <column name="visible" valueNumeric="1"/>
+            <column name="status" valueNumeric="1"/>
+            <column name="show_order" valueNumeric="1"/>
+            <column name="created_by" value="9999"/>
+        </insert>
+        <insert tableName="t_menu">
+            <column name="id" value="a1000000000000000000000000000003"/>
+            <column name="parent_id" value="a1000000000000000000000000000001"/>
+            <column name="type" value="ADMIN"/>
+            <column name="code" value="ADMIN_MENU"/>
+            <column name="name" value="菜单管理"/>
+            <column name="path" value="/system/menus"/>
+            <column name="component" value="system/menu/index"/>
+            <column name="icon" value="☰"/>
+            <column name="visible" valueNumeric="1"/>
+            <column name="status" valueNumeric="1"/>
+            <column name="show_order" valueNumeric="2"/>
+            <column name="created_by" value="9999"/>
+        </insert>
+        <insert tableName="t_menu">
+            <column name="id" value="a1000000000000000000000000000004"/>
+            <column name="parent_id" value="a1000000000000000000000000000001"/>
+            <column name="type" value="ADMIN"/>
+            <column name="code" value="ADMIN_DICTIONARY_CATEGORY"/>
+            <column name="name" value="数据字典类型管理"/>
+            <column name="path" value="/system/dictionaries/categories"/>
+            <column name="component" value="system/dictionary/category/index"/>
+            <column name="icon" value="▤"/>
+            <column name="visible" valueNumeric="1"/>
+            <column name="status" valueNumeric="1"/>
+            <column name="show_order" valueNumeric="3"/>
+            <column name="created_by" value="9999"/>
+        </insert>
+        <insert tableName="t_menu">
+            <column name="id" value="a1000000000000000000000000000005"/>
+            <column name="parent_id" value="a1000000000000000000000000000001"/>
+            <column name="type" value="ADMIN"/>
+            <column name="code" value="ADMIN_DICTIONARY"/>
+            <column name="name" value="数据字典管理"/>
+            <column name="path" value="/system/dictionaries"/>
+            <column name="component" value="system/dictionary/index"/>
+            <column name="icon" value="▥"/>
+            <column name="visible" valueNumeric="1"/>
+            <column name="status" valueNumeric="1"/>
+            <column name="show_order" valueNumeric="4"/>
+            <column name="created_by" value="9999"/>
+        </insert>
+        <insert tableName="t_menu">
+            <column name="id" value="a1000000000000000000000000000006"/>
+            <column name="parent_id" value="a1000000000000000000000000000001"/>
+            <column name="type" value="ADMIN"/>
+            <column name="code" value="ADMIN_TENANT"/>
+            <column name="name" value="租户管理"/>
+            <column name="path" value="/system/tenants"/>
+            <column name="component" value="system/tenant/index"/>
+            <column name="icon" value="◉"/>
+            <column name="visible" valueNumeric="1"/>
+            <column name="status" valueNumeric="1"/>
+            <column name="show_order" valueNumeric="5"/>
+            <column name="created_by" value="9999"/>
+        </insert>
+    </changeSet>
+
 </databaseChangeLog>

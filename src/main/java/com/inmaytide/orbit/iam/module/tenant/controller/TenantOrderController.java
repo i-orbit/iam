@@ -6,7 +6,7 @@ import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
 import com.inmaytide.orbit.framework.log.OperationType;
 import com.inmaytide.orbit.framework.log.annotation.OperationLog;
 import com.inmaytide.orbit.framework.security.SecurityUtils;
-import com.inmaytide.orbit.iam.constants.IamErrorCode;
+import com.inmaytide.orbit.iam.constants.ErrorCode;
 import com.inmaytide.orbit.iam.module.tenant.domain.CreateOrUpdateTenantOrderRequest;
 import com.inmaytide.orbit.iam.module.tenant.domain.TenantOrderQuery;
 import com.inmaytide.orbit.iam.module.tenant.domain.TenantOrderVO;
@@ -45,7 +45,7 @@ public class TenantOrderController {
     public TenantOrderVO get(@PathVariable String id) {
         return service.get(id)
                 .orElseThrow(() -> new ProblemDetailsException(
-                        IamErrorCode.TENANT_ORDER_NOT_FOUND,
+                        ErrorCode.TENANT_ORDER_NOT_FOUND,
                         "未找到ID为[%s]的租户订单".formatted(id)));
     }
 

@@ -4,17 +4,27 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.PageDTO;
 import com.inmaytide.orbit.framework.core.domain.dto.PageResult;
+import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
+import com.inmaytide.orbit.iam.constants.ErrorCode;
+import com.inmaytide.orbit.iam.module.menu.domain.Menu;
+import com.inmaytide.orbit.iam.module.menu.domain.MenuType;
+import com.inmaytide.orbit.iam.module.menu.repository.MenuRepository;
 import com.inmaytide.orbit.iam.module.role.converter.RoleConverter;
 import com.inmaytide.orbit.iam.module.role.domain.Role;
+import com.inmaytide.orbit.iam.module.role.domain.RoleMenu;
 import com.inmaytide.orbit.iam.module.role.domain.RoleQuery;
 import com.inmaytide.orbit.iam.module.role.domain.RoleVO;
+import com.inmaytide.orbit.iam.module.role.repository.RoleMenuRepository;
 import com.inmaytide.orbit.iam.module.role.repository.RoleRepository;
 import com.inmaytide.orbit.iam.module.role.service.RoleService;
 import com.inmaytide.orbit.iam.module.tenant.support.TenantScope;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -27,6 +37,10 @@ import java.util.Optional;
 public class RoleServiceImpl implements RoleService {
 
     private final RoleRepository roleRepository;
+
+    private final RoleMenuRepository roleMenuRepository;
+
+    private final MenuRepository menuRepository;
 
     private final RoleConverter converter;
 
@@ -55,7 +69,64 @@ public class RoleServiceImpl implements RoleService {
             return Optional.empty();
         }
         TenantScope.checkOwnership(role.getTenantId());
-        return Optional.of(converter.toVO(role));
+        RoleVO vo = converter.toVO(role);
+        vo.setMenuIds(findMenuIds(id));
+        return Optional.of(vo);
+    }
+
+    @Override
+    public List<String> menuIds(String roleId) {
+        requireOwnedRole(roleId);
+        return findMenuIds(roleId);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public List<String> replaceMenus(String roleId, List<String> menuIds) {
+        Role role = requireOwnedRole(roleId);
+        List<String> ids = menuIds == null ? List.of() : menuIds.stream()
+                .filter(StringUtils::isNotBlank)
+                .map(String::trim)
+                .distinct()
+                .toList();
+        if (!ids.isEmpty()) {
+            List<Menu> menus = menuRepository.selectBatchIds(ids);
+            if (menus.size() != ids.size()) {
+                throw new ProblemDetailsException(ErrorCode.MENU_NOT_FOUND, "存在无效的菜单");
+            }
+            for (Menu menu : menus) {
+                if (menu.getType() != MenuType.NORMAL
+                        || !Objects.equals(menu.getTenantId(), role.getTenantId())) {
+                    throw new AccessDeniedException("只能为角色分配当前租户的正常菜单");
+                }
+            }
+        }
+        roleMenuRepository.delete(Wrappers.<RoleMenu>lambdaQuery().eq(RoleMenu::getRoleId, roleId));
+        for (String menuId : ids) {
+            RoleMenu relation = new RoleMenu();
+            relation.setRoleId(roleId);
+            relation.setMenuId(menuId);
+            roleMenuRepository.insert(relation);
+        }
+        return ids;
+    }
+
+    private Role requireOwnedRole(String roleId) {
+        Role role = roleRepository.selectById(roleId);
+        if (role == null) {
+            throw new ProblemDetailsException(ErrorCode.ROLE_NOT_FOUND,
+                    "未找到ID为[%s]的角色信息".formatted(roleId));
+        }
+        TenantScope.checkOwnership(role.getTenantId());
+        return role;
+    }
+
+    private List<String> findMenuIds(String roleId) {
+        return roleMenuRepository.selectList(Wrappers.<RoleMenu>lambdaQuery()
+                        .eq(RoleMenu::getRoleId, roleId))
+                .stream()
+                .map(RoleMenu::getMenuId)
+                .toList();
     }
 
 }

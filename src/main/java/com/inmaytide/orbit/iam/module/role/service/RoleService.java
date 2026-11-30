@@ -4,6 +4,7 @@ import com.inmaytide.orbit.framework.core.domain.dto.PageResult;
 import com.inmaytide.orbit.iam.module.role.domain.RoleQuery;
 import com.inmaytide.orbit.iam.module.role.domain.RoleVO;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -17,5 +18,9 @@ public interface RoleService {
     PageResult<RoleVO> pagination(RoleQuery query);
 
     Optional<RoleVO> get(String id);
+
+    List<String> menuIds(String roleId);
+
+    List<String> replaceMenus(String roleId, List<String> menuIds);
 
 }

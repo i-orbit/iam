@@ -7,7 +7,7 @@ import com.inmaytide.orbit.framework.core.domain.dto.PageResult;
 import com.inmaytide.orbit.framework.core.exception.CommonErrorCode;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
 import com.inmaytide.orbit.framework.security.SecurityUtils;
-import com.inmaytide.orbit.iam.constants.IamErrorCode;
+import com.inmaytide.orbit.iam.constants.ErrorCode;
 import com.inmaytide.orbit.iam.module.tenant.converter.TenantConverter;
 import com.inmaytide.orbit.iam.module.tenant.domain.CreateOrUpdateTenantRequest;
 import com.inmaytide.orbit.iam.module.tenant.domain.DeploymentMode;
@@ -86,7 +86,7 @@ public class TenantServiceImpl implements TenantService {
     public TenantVO update(CreateOrUpdateTenantRequest request) {
         Tenant existing = repository.selectById(request.getId());
         if (existing == null) {
-            throw new ProblemDetailsException(IamErrorCode.TENANT_NOT_FOUND,
+            throw new ProblemDetailsException(ErrorCode.TENANT_NOT_FOUND,
                     "租户不存在: " + request.getId());
         }
         validate(request, request.getId());
@@ -112,7 +112,7 @@ public class TenantServiceImpl implements TenantService {
         }
         Tenant existing = repository.selectById(id);
         if (existing == null) {
-            throw new ProblemDetailsException(IamErrorCode.TENANT_NOT_FOUND, "租户不存在: " + id);
+            throw new ProblemDetailsException(ErrorCode.TENANT_NOT_FOUND, "租户不存在: " + id);
         }
         existing.setStatus(status);
         if (repository.updateById(existing) == 0) {
