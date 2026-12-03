@@ -4,18 +4,24 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.inmaytide.orbit.framework.clients.module.core.api.DictionaryService;
 import com.inmaytide.orbit.framework.core.domain.AuthenticatedUser;
+import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
+import com.inmaytide.orbit.framework.core.utils.CodecUtils;
 import com.inmaytide.orbit.framework.security.SecurityUtils;
 import com.inmaytide.orbit.iam.constants.ErrorCode;
 import com.inmaytide.orbit.iam.module.tenant.support.TenantScope;
 import com.inmaytide.orbit.iam.module.user.converter.UserConverter;
 import com.inmaytide.orbit.iam.module.user.domain.CreateOrUpdateUserRequest;
+import com.inmaytide.orbit.iam.module.user.domain.UpdatePasswordRequest;
 import com.inmaytide.orbit.iam.module.user.domain.User;
 import com.inmaytide.orbit.iam.module.user.domain.UserVO;
 import com.inmaytide.orbit.iam.module.user.mapper.UserMapper;
 import com.inmaytide.orbit.iam.module.user.service.UserService;
 import org.springframework.context.annotation.Primary;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -34,10 +40,14 @@ public class UserServiceImpl implements UserService {
 
     private final DictionaryService dictionaryService;
 
-    public UserServiceImpl(UserMapper baseMapper, UserConverter converter, DictionaryService dictionaryService) {
+    private final PasswordEncoder passwordEncoder;
+
+    public UserServiceImpl(UserMapper baseMapper, UserConverter converter,
+                           DictionaryService dictionaryService, PasswordEncoder passwordEncoder) {
         this.baseMapper = baseMapper;
         this.converter = converter;
         this.dictionaryService = dictionaryService;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
@@ -82,13 +92,53 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public Optional<AuthenticatedUser> getCurrentAuthenticatedUser() {
-        return SecurityUtils.getCurrentAuthenticatedUserId().map(id -> {
-           AuthenticatedUser authenticatedUser = new AuthenticatedUser();
-           User user = baseMapper.selectById(id);
-           authenticatedUser.setId(user.getId());
-           authenticatedUser.setTenantId(user.getTenantId());
-           authenticatedUser.setName(user.getName());
-           return authenticatedUser;
-        });
+        return SecurityUtils.getCurrentAuthenticatedUserId()
+                .flatMap(id -> Optional.ofNullable(baseMapper.selectById(id)))
+                .map(user -> {
+                    AuthenticatedUser authenticatedUser = new AuthenticatedUser();
+                    authenticatedUser.setId(user.getId());
+                    authenticatedUser.setTenantId(user.getTenantId());
+                    authenticatedUser.setUsername(user.getUsername());
+                    authenticatedUser.setName(user.getName());
+                    authenticatedUser.setAvatar(user.getAvatar());
+                    authenticatedUser.setPhone(user.getPhone());
+                    authenticatedUser.setEmail(user.getEmail());
+                    authenticatedUser.setStatus(user.getStatus());
+                    return authenticatedUser;
+                });
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public AffectedResult updateCurrentPassword(UpdatePasswordRequest request) {
+        String userId = SecurityUtils.getCurrentAuthenticatedUserId()
+                .orElseThrow(() -> new AccessDeniedException("当前用户未登录"));
+        User user = baseMapper.selectById(userId);
+        if (user == null) {
+            throw new ProblemDetailsException(ErrorCode.USER_NOT_FOUND,
+                    "未找到ID为[%s]的用户信息".formatted(userId));
+        }
+        String oldPassword = decryptPassword(request.getOldPassword());
+        String newPassword = decryptPassword(request.getNewPassword());
+        if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
+            throw new ProblemDetailsException(ErrorCode.USER_PASSWORD_INCORRECT, "原密码不正确");
+        }
+        if (newPassword.length() < 8) {
+            throw new ProblemDetailsException(ErrorCode.USER_PASSWORD_INVALID, "新密码长度不能少于8位");
+        }
+        if (passwordEncoder.matches(newPassword, user.getPassword())) {
+            throw new ProblemDetailsException(ErrorCode.USER_PASSWORD_INVALID, "新密码不能与原密码相同");
+        }
+        user.setPassword(passwordEncoder.encode(newPassword));
+        baseMapper.updateById(user);
+        return AffectedResult.of(1);
+    }
+
+    private String decryptPassword(String encryptedPassword) {
+        try {
+            return CodecUtils.decrypt(encryptedPassword);
+        } catch (RuntimeException e) {
+            throw new ProblemDetailsException(ErrorCode.USER_PASSWORD_INVALID, "密码格式不正确");
+        }
     }
 }

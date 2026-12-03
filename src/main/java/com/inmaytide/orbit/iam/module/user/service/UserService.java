@@ -1,8 +1,10 @@
 package com.inmaytide.orbit.iam.module.user.service;
 
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
+import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
 import com.inmaytide.orbit.framework.core.service.AuthenticatedUserService;
 import com.inmaytide.orbit.iam.module.user.domain.CreateOrUpdateUserRequest;
+import com.inmaytide.orbit.iam.module.user.domain.UpdatePasswordRequest;
 import com.inmaytide.orbit.iam.module.user.domain.User;
 import com.inmaytide.orbit.iam.module.user.domain.UserVO;
 
@@ -22,5 +24,7 @@ public interface UserService extends AuthenticatedUserService {
     UserVO create(CreateOrUpdateUserRequest request);
 
     UserVO update(CreateOrUpdateUserRequest request);
+
+    AffectedResult updateCurrentPassword(UpdatePasswordRequest request);
 
 }

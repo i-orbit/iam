@@ -15,6 +15,8 @@ import org.springframework.http.HttpStatus;
 public enum ErrorCode implements com.inmaytide.orbit.framework.core.exception.ErrorCode {
 
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "user_not_found", "未找到指定的用户信息"),
+    USER_PASSWORD_INCORRECT(HttpStatus.BAD_REQUEST, "user_password_incorrect", "原密码不正确"),
+    USER_PASSWORD_INVALID(HttpStatus.BAD_REQUEST, "user_password_invalid", "新密码不符合要求"),
     ROLE_NOT_FOUND(HttpStatus.NOT_FOUND, "role_notFound", "未找到指定的角色信息"),
     TENANT_NOT_FOUND(HttpStatus.NOT_FOUND, "tenant_not_found", "未找到指定的租户信息"),
     TENANT_ORDER_NOT_FOUND(HttpStatus.NOT_FOUND, "tenant_order_not_found", "未找到指定的租户订单"),
