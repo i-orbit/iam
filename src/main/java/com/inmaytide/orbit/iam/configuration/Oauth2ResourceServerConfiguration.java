@@ -1,7 +1,7 @@
 package com.inmaytide.orbit.iam.configuration;
 
 import com.inmaytide.orbit.framework.security.OAuth2ResourceServerConfigurationAdapter;
-import com.inmaytide.orbit.framework.security.SecurityProperties;
+import com.inmaytide.orbit.framework.security.configuration.SecurityProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;

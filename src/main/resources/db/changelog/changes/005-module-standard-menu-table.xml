@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="001-create-standard-menu-table" author="inmaytide" objectQuotingStrategy="QUOTE_ONLY_RESERVED_WORDS">
+        <createTable tableName="t_standard_menu" remarks="系统级标准功能菜单">
+            <column name="id" type="varchar(32)" remarks="主键">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="module_code" type="varchar(64)" remarks="所属功能模块编码">
+                <constraints nullable="false"/>
+            </column>
+            <column name="parent_id" type="varchar(32)" remarks="父级标准菜单ID"/>
+            <column name="code" type="varchar(64)" remarks="菜单编码, 全局唯一">
+                <constraints nullable="false"/>
+            </column>
+            <column name="name" type="varchar(64)" remarks="菜单名称">
+                <constraints nullable="false"/>
+            </column>
+            <column name="path" type="varchar(256)" remarks="前端路由地址"/>
+            <column name="target" type="varchar(16)" remarks="打开方式: _blank=新窗口, _self=当前窗口"/>
+            <column name="component" type="varchar(256)" remarks="前端组件"/>
+            <column name="icon" type="varchar(64)" remarks="菜单图标"/>
+            <column name="visible" type="int" defaultValueNumeric="1" remarks="是否显示: 1显示, 0隐藏">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="int" defaultValueNumeric="1" remarks="状态: 1启用, 0禁用">
+                <constraints nullable="false"/>
+            </column>
+            <column name="show_order" type="int" defaultValueNumeric="0" remarks="排序字段">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="varchar(32)" remarks="创建人"/>
+            <column name="created_at" type="timestamp" defaultValueDate="now()" remarks="创建时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_by" type="varchar(32)" remarks="更新人"/>
+            <column name="updated_at" type="timestamp" defaultValueDate="now()" remarks="更新时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="int" defaultValueNumeric="0" remarks="版本号">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deleted" type="int" defaultValueNumeric="0" remarks="逻辑删除">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="t_standard_menu" columnNames="code" constraintName="uk_standard_menu_code"/>
+        <createIndex tableName="t_standard_menu" indexName="idx_standard_menu_module_code">
+            <column name="module_code"/>
+        </createIndex>
+        <createIndex tableName="t_standard_menu" indexName="idx_standard_menu_parent_id">
+            <column name="parent_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="002-add-menu-standard-menu-id" author="inmaytide">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="t_menu" columnName="standard_menu_id"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="t_menu">
+            <column name="standard_menu_id" type="varchar(32)" remarks="来源标准菜单ID, 从标准菜单派生时记录"/>
+        </addColumn>
+        <createIndex tableName="t_menu" indexName="idx_menu_standard_menu_id">
+            <column name="standard_menu_id"/>
+        </createIndex>
+    </changeSet>
+
+</databaseChangeLog>

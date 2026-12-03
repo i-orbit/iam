@@ -220,4 +220,15 @@
         </insert>
     </changeSet>
 
+    <changeSet id="005-add-menu-target" author="inmaytide">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="t_menu" columnName="target"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="t_menu">
+            <column name="target" type="varchar(16)" remarks="打开方式: _blank=新窗口, _self=当前窗口"/>
+        </addColumn>
+    </changeSet>
+
 </databaseChangeLog>

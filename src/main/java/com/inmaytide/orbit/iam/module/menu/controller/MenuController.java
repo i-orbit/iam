@@ -1,6 +1,7 @@
 package com.inmaytide.orbit.iam.module.menu.controller;
 
 import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
+import com.inmaytide.orbit.framework.core.domain.dto.TreeNode;
 import com.inmaytide.orbit.framework.core.domain.group.Update;
 import com.inmaytide.orbit.framework.log.OperationType;
 import com.inmaytide.orbit.framework.log.annotation.OperationLog;
@@ -44,13 +45,13 @@ public class MenuController {
     @Operation(summary = "查询菜单树")
     @OperationLog(operationType = OperationType.QUERY, resourceType = MenuService.RESOURCE_TYPE)
     @PreAuthorize(MENU_MANAGER)
-    public List<MenuVO> tree(@ModelAttribute MenuQuery query) {
+    public List<TreeNode<MenuVO>> tree(@ModelAttribute MenuQuery query) {
         return service.tree(query);
     }
 
     @GetMapping("current")
     @Operation(summary = "查询当前用户的菜单树")
-    public List<MenuVO> current() {
+    public List<TreeNode<MenuVO>> current() {
         return service.current();
     }
 

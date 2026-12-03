@@ -3,6 +3,7 @@ package com.inmaytide.orbit.iam.module.tenant.service;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
 import com.inmaytide.orbit.iam.constants.ErrorCode;
+import com.inmaytide.orbit.iam.module.menu.service.StandardMenuService;
 import com.inmaytide.orbit.iam.module.tenant.domain.TenantModule;
 import com.inmaytide.orbit.iam.module.tenant.repository.TenantModuleRepository;
 import com.inmaytide.orbit.iam.module.tenant.repository.TenantRepository;
@@ -27,6 +28,8 @@ public class TenantModuleService {
     private final TenantModuleRepository repository;
 
     private final TenantRepository tenantRepository;
+
+    private final StandardMenuService standardMenuService;
 
     public List<String> listEnabled(String tenantId) {
         return repository.selectList(Wrappers.<TenantModule>lambdaQuery()
@@ -58,6 +61,7 @@ public class TenantModuleService {
             throw new ProblemDetailsException(ErrorCode.TENANT_NOT_FOUND,
                     "租户不存在: " + tenantId);
         }
+        List<String> existing = listEnabled(tenantId);
         repository.delete(Wrappers.<TenantModule>lambdaQuery().eq(TenantModule::getTenantId, tenantId));
         if (moduleCodes == null || moduleCodes.isEmpty()) {
             return;
@@ -72,6 +76,11 @@ public class TenantModuleService {
             module.setModuleCode(code);
             module.setEnabled(1);
             repository.insert(module);
+        }
+        Set<String> added = new LinkedHashSet<>(codes);
+        added.removeAll(existing);
+        if (!added.isEmpty()) {
+            standardMenuService.ensureTenantMenus(tenantId, added);
         }
     }
 

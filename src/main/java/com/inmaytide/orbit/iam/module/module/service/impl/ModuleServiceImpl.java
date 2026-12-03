@@ -14,7 +14,9 @@ import com.inmaytide.orbit.iam.module.module.domain.ModuleVO;
 import com.inmaytide.orbit.iam.module.module.repository.ModuleRepository;
 import com.inmaytide.orbit.iam.module.module.service.ModuleService;
 import com.inmaytide.orbit.iam.module.menu.domain.Menu;
+import com.inmaytide.orbit.iam.module.menu.domain.StandardMenu;
 import com.inmaytide.orbit.iam.module.menu.repository.MenuRepository;
+import com.inmaytide.orbit.iam.module.menu.repository.StandardMenuRepository;
 import com.inmaytide.orbit.iam.module.tenant.domain.TenantModule;
 import com.inmaytide.orbit.iam.module.tenant.repository.TenantModuleRepository;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +39,8 @@ public class ModuleServiceImpl implements ModuleService {
     private final ModuleConverter converter;
 
     private final MenuRepository menuRepository;
+
+    private final StandardMenuRepository standardMenuRepository;
 
     private final TenantModuleRepository tenantModuleRepository;
 
@@ -107,9 +111,11 @@ public class ModuleServiceImpl implements ModuleService {
         Module module = require(id);
         long menuCount = menuRepository.selectCount(Wrappers.<Menu>lambdaQuery()
                 .eq(Menu::getModuleCode, module.getCode()));
+        long standardMenuCount = standardMenuRepository.selectCount(Wrappers.<StandardMenu>lambdaQuery()
+                .eq(StandardMenu::getModuleCode, module.getCode()));
         long tenantCount = tenantModuleRepository.selectCount(Wrappers.<TenantModule>lambdaQuery()
                 .eq(TenantModule::getModuleCode, module.getCode()));
-        if (menuCount > 0 || tenantCount > 0) {
+        if (menuCount > 0 || standardMenuCount > 0 || tenantCount > 0) {
             throw new ProblemDetailsException(ErrorCode.MODULE_IN_USE,
                     "功能模块[%s]仍被菜单或租户使用，无法删除".formatted(module.getCode()));
         }

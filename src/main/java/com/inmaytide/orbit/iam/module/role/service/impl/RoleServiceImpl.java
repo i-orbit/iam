@@ -95,9 +95,9 @@ public class RoleServiceImpl implements RoleService {
                 throw new ProblemDetailsException(ErrorCode.MENU_NOT_FOUND, "存在无效的菜单");
             }
             for (Menu menu : menus) {
-                if (menu.getType() != MenuType.NORMAL
+                if (menu.getType() == MenuType.ADMIN
                         || !Objects.equals(menu.getTenantId(), role.getTenantId())) {
-                    throw new AccessDeniedException("只能为角色分配当前租户的正常菜单");
+                    throw new AccessDeniedException("只能为角色分配当前租户的正常或自定义菜单");
                 }
             }
         }

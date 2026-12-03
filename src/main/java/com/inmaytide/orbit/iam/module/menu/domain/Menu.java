@@ -28,6 +28,16 @@ public class Menu extends TombstoneEntity {
 
     private String path;
 
+    /**
+     * 打开方式: _blank=新窗口, _self=当前窗口。
+     */
+    private String target;
+
+    /**
+     * 来源标准菜单ID, 从标准菜单派生时记录。
+     */
+    private String standardMenuId;
+
     private String component;
 
     private String icon;

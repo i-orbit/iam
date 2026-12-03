@@ -1,6 +1,7 @@
 package com.inmaytide.orbit.iam.module.menu.service;
 
 import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
+import com.inmaytide.orbit.framework.core.domain.dto.TreeNode;
 import com.inmaytide.orbit.iam.module.menu.domain.CreateOrUpdateMenuRequest;
 import com.inmaytide.orbit.iam.module.menu.domain.MenuQuery;
 import com.inmaytide.orbit.iam.module.menu.domain.MenuScopeVO;
@@ -18,7 +19,7 @@ public interface MenuService {
 
     MenuScopeVO managementScope();
 
-    List<MenuVO> tree(MenuQuery query);
+    List<TreeNode<MenuVO>> tree(MenuQuery query);
 
     MenuVO get(String id);
 
@@ -30,6 +31,6 @@ public interface MenuService {
 
     MenuVO updateStatus(String id, Integer status);
 
-    List<MenuVO> current();
+    List<TreeNode<MenuVO>> current();
 
 }

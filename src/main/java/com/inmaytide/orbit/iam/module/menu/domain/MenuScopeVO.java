@@ -21,7 +21,7 @@ import java.util.List;
 @Schema(name = "菜单管理范围")
 public class MenuScopeVO {
 
-    @Schema(description = "可管理的菜单类型: ADMIN/NORMAL")
+    @Schema(description = "当前管理身份对应的主菜单类型: ADMIN/NORMAL")
     private MenuType scope;
 
     @Schema(description = "租户ID, 后台管理菜单为空")
@@ -29,5 +29,8 @@ public class MenuScopeVO {
 
     @Schema(description = "可选功能模块, 仅正常菜单范围返回")
     private List<ModuleOptionVO> modules = new ArrayList<>();
+
+    @Schema(description = "可管理的菜单类型")
+    private List<MenuType> types = new ArrayList<>();
 
 }

@@ -3,21 +3,17 @@ package com.inmaytide.orbit.iam.module.menu.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
+import com.inmaytide.orbit.framework.core.domain.dto.TreeNode;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
 import com.inmaytide.orbit.framework.security.SecurityUtils;
 import com.inmaytide.orbit.iam.constants.ErrorCode;
+import com.inmaytide.orbit.iam.module.menu.converter.MenuConverter;
+import com.inmaytide.orbit.iam.module.menu.domain.*;
+import com.inmaytide.orbit.iam.module.menu.repository.MenuRepository;
+import com.inmaytide.orbit.iam.module.menu.service.MenuService;
 import com.inmaytide.orbit.iam.module.module.domain.Module;
 import com.inmaytide.orbit.iam.module.module.domain.ModuleOptionVO;
 import com.inmaytide.orbit.iam.module.module.repository.ModuleRepository;
-import com.inmaytide.orbit.iam.module.menu.converter.MenuConverter;
-import com.inmaytide.orbit.iam.module.menu.domain.CreateOrUpdateMenuRequest;
-import com.inmaytide.orbit.iam.module.menu.domain.Menu;
-import com.inmaytide.orbit.iam.module.menu.domain.MenuQuery;
-import com.inmaytide.orbit.iam.module.menu.domain.MenuScopeVO;
-import com.inmaytide.orbit.iam.module.menu.domain.MenuType;
-import com.inmaytide.orbit.iam.module.menu.domain.MenuVO;
-import com.inmaytide.orbit.iam.module.menu.repository.MenuRepository;
-import com.inmaytide.orbit.iam.module.menu.service.MenuService;
 import com.inmaytide.orbit.iam.module.role.domain.RoleMenu;
 import com.inmaytide.orbit.iam.module.role.repository.RoleMenuRepository;
 import com.inmaytide.orbit.iam.module.tenant.service.TenantModuleService;
@@ -28,12 +24,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -45,6 +36,12 @@ import java.util.stream.Collectors;
 public class MenuServiceImpl implements MenuService {
 
     private static final String BUILT_IN_MENU_CODE = "ADMIN_MENU";
+
+    private static final List<MenuType> TENANT_MENU_TYPES = List.of(MenuType.NORMAL, MenuType.CUSTOM);
+
+    private static final String TARGET_BLANK = "_blank";
+
+    private static final String TARGET_SELF = "_self";
 
     private final MenuRepository menuRepository;
 
@@ -59,24 +56,27 @@ public class MenuServiceImpl implements MenuService {
     @Override
     public MenuScopeVO managementScope() {
         if (SecurityUtils.isSuperAdministrator()) {
-            return new MenuScopeVO(MenuType.ADMIN, null, List.of());
+            return new MenuScopeVO(MenuType.ADMIN, null, List.of(), List.of(MenuType.ADMIN));
         }
         if (SecurityUtils.isTenantAdministrator()) {
             String tenantId = TenantScope.requireCurrentTenantId();
-            return new MenuScopeVO(MenuType.NORMAL, tenantId, moduleOptions(tenantId));
+            return new MenuScopeVO(MenuType.NORMAL, tenantId, moduleOptions(tenantId), TENANT_MENU_TYPES);
         }
         throw new AccessDeniedException("当前用户无权管理菜单");
     }
 
     @Override
-    public List<MenuVO> tree(MenuQuery query) {
-        MenuType scope = resolveScope();
-        if (query.getType() != null && query.getType() != scope) {
+    public List<TreeNode<MenuVO>> tree(MenuQuery query) {
+        MenuType managementType = resolveScope();
+        List<MenuType> types = managementType == MenuType.ADMIN
+                ? List.of(MenuType.ADMIN)
+                : TENANT_MENU_TYPES;
+        if (query.getType() != null && !types.contains(query.getType())) {
             throw new AccessDeniedException("无权访问该类型的菜单");
         }
         LambdaQueryWrapper<Menu> wrapper = Wrappers.lambdaQuery(Menu.class)
-                .eq(Menu::getType, scope);
-        if (scope == MenuType.NORMAL) {
+                .in(Menu::getType, types);
+        if (managementType == MenuType.NORMAL) {
             wrapper.eq(Menu::getTenantId, requireCurrentTenant());
         }
         wrapper.eq(StringUtils.isNotBlank(query.getModuleCode()), Menu::getModuleCode, query.getModuleCode())
@@ -97,17 +97,23 @@ public class MenuServiceImpl implements MenuService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public MenuVO create(CreateOrUpdateMenuRequest request) {
-        MenuType scope = resolveScope();
-        if (request.getType() != null && request.getType() != scope) {
+        MenuType managementType = resolveScope();
+        MenuType type = request.getType() == null ? managementType : request.getType();
+        if (managementType == MenuType.ADMIN) {
+            if (type != MenuType.ADMIN) {
+                throw new AccessDeniedException("无权创建该类型的菜单");
+            }
+        } else if (!TENANT_MENU_TYPES.contains(type)) {
             throw new AccessDeniedException("无权创建该类型的菜单");
         }
         Menu menu = converter.toEntity(request);
         menu.setId(null);
-        menu.setType(scope);
+        menu.setType(type);
         menu.setParentId(normalizeParentId(request.getParentId()));
         menu.setCode(request.getCode().trim());
         menu.setName(request.getName().trim());
-        applyScope(menu, scope);
+        menu.setTarget(normalizeTarget(request.getTarget(), type));
+        applyScope(menu);
         applyDefaults(menu);
         validateCode(menu, null);
         validateParent(menu, null);
@@ -126,6 +132,7 @@ public class MenuServiceImpl implements MenuService {
         menu.setCode(request.getCode().trim());
         menu.setName(request.getName().trim());
         menu.setPath(request.getPath());
+        menu.setTarget(normalizeTarget(request.getTarget(), menu.getType()));
         menu.setComponent(request.getComponent());
         menu.setIcon(request.getIcon());
         menu.setVisible(request.getVisible() == null ? menu.getVisible() : request.getVisible());
@@ -134,7 +141,7 @@ public class MenuServiceImpl implements MenuService {
         if (menu.getType() == MenuType.NORMAL) {
             menu.setModuleCode(request.getModuleCode());
         }
-        applyScope(menu, menu.getType());
+        applyScope(menu);
         validateCode(menu, menu.getId());
         validateParent(menu, menu.getId());
         menuRepository.updateById(menu);
@@ -167,7 +174,7 @@ public class MenuServiceImpl implements MenuService {
     }
 
     @Override
-    public List<MenuVO> current() {
+    public List<TreeNode<MenuVO>> current() {
         if (SecurityUtils.isSuperAdministrator()) {
             return buildTree(menuRepository.selectList(Wrappers.<Menu>lambdaQuery()
                     .eq(Menu::getType, MenuType.ADMIN)
@@ -180,39 +187,72 @@ public class MenuServiceImpl implements MenuService {
         if (tenantId.isEmpty()) {
             return List.of();
         }
+        // 租户管理员默认拥有租户全部功能权限，无需角色菜单授权
+        boolean tenantAdministrator = SecurityUtils.isTenantAdministrator();
         List<String> modules = tenantModuleService.listEnabled(tenantId.get());
-        if (modules.isEmpty()) {
-            return List.of();
+        List<String> menuIds = List.of();
+        if (!tenantAdministrator) {
+            String userId = SecurityUtils.getCurrentAuthenticatedUserId().orElse(null);
+            if (StringUtils.isBlank(userId)) {
+                return List.of();
+            }
+            menuIds = menuRepository.findMenuIdsByUserId(userId);
+            if (menuIds.isEmpty()) {
+                return List.of();
+            }
         }
-        String userId = SecurityUtils.getCurrentAuthenticatedUserId().orElse(null);
-        if (StringUtils.isBlank(userId)) {
-            return List.of();
-        }
-        List<String> menuIds = menuRepository.findMenuIdsByUserId(userId);
-        if (menuIds.isEmpty()) {
-            return List.of();
-        }
-        return buildTree(menuRepository.selectList(Wrappers.<Menu>lambdaQuery()
-                .eq(Menu::getType, MenuType.NORMAL)
+        LambdaQueryWrapper<Menu> wrapper = Wrappers.<Menu>lambdaQuery()
                 .eq(Menu::getTenantId, tenantId.get())
-                .in(Menu::getModuleCode, modules)
-                .in(Menu::getId, menuIds)
+                .in(Menu::getType, TENANT_MENU_TYPES)
                 .eq(Menu::getStatus, 1)
                 .eq(Menu::getVisible, 1)
                 .orderByAsc(Menu::getShowOrder)
-                .orderByAsc(Menu::getCreatedAt)));
+                .orderByAsc(Menu::getCreatedAt);
+        if (!tenantAdministrator) {
+            wrapper.in(Menu::getId, menuIds);
+        }
+        if (modules.isEmpty()) {
+            wrapper.eq(Menu::getType, MenuType.CUSTOM);
+        } else {
+            wrapper.and(w -> w
+                    .and(n -> n.eq(Menu::getType, MenuType.NORMAL)
+                            .in(Menu::getModuleCode, modules))
+                    .or(c -> c.eq(Menu::getType, MenuType.CUSTOM)));
+        }
+        return buildTree(menuRepository.selectList(wrapper));
     }
 
-    private void applyScope(Menu menu, MenuType scope) {
-        if (scope == MenuType.ADMIN) {
+    private void applyScope(Menu menu) {
+        if (menu.getType() == MenuType.ADMIN) {
             menu.setTenantId(null);
             menu.setModuleCode(null);
             return;
         }
         String tenantId = requireCurrentTenant();
         menu.setTenantId(tenantId);
+        if (menu.getType() == MenuType.CUSTOM) {
+            menu.setModuleCode(null);
+            if (StringUtils.isBlank(menu.getPath())) {
+                throw new ProblemDetailsException(ErrorCode.MENU_URL_REQUIRED,
+                        "自定义菜单必须配置外部链接地址");
+            }
+            menu.setPath(menu.getPath().trim());
+            return;
+        }
         validateModule(tenantId, menu.getModuleCode());
         menu.setModuleCode(menu.getModuleCode().trim());
+    }
+
+    private String normalizeTarget(String target, MenuType type) {
+        if (StringUtils.isBlank(target)) {
+            return type == MenuType.CUSTOM ? TARGET_BLANK : null;
+        }
+        String value = target.trim();
+        if (!TARGET_BLANK.equals(value) && !TARGET_SELF.equals(value)) {
+            throw new ProblemDetailsException(ErrorCode.MENU_TARGET_INVALID,
+                    "打开方式仅支持 _blank 或 _self");
+        }
+        return value;
     }
 
     private void applyDefaults(Menu menu) {
@@ -232,11 +272,17 @@ public class MenuServiceImpl implements MenuService {
         if (menu == null) {
             throw new ProblemDetailsException(ErrorCode.MENU_NOT_FOUND, "未找到ID为[%s]的菜单".formatted(id));
         }
-        MenuType scope = resolveScope();
-        if (menu.getType() != scope) {
+        MenuType managementType = resolveScope();
+        if (managementType == MenuType.ADMIN) {
+            if (menu.getType() != MenuType.ADMIN) {
+                throw new AccessDeniedException("无权访问该菜单");
+            }
+            return menu;
+        }
+        if (!TENANT_MENU_TYPES.contains(menu.getType())) {
             throw new AccessDeniedException("无权访问该菜单");
         }
-        if (scope == MenuType.NORMAL && !Objects.equals(menu.getTenantId(), requireCurrentTenant())) {
+        if (!Objects.equals(menu.getTenantId(), requireCurrentTenant())) {
             throw new AccessDeniedException("无权访问其他租户的菜单");
         }
         return menu;
@@ -275,13 +321,14 @@ public class MenuServiceImpl implements MenuService {
 
     private void validateCode(Menu menu, String excludeId) {
         LambdaQueryWrapper<Menu> wrapper = Wrappers.<Menu>lambdaQuery()
-                .eq(Menu::getType, menu.getType())
                 .eq(Menu::getCode, menu.getCode())
                 .ne(StringUtils.isNotBlank(excludeId), Menu::getId, excludeId);
         if (menu.getType() == MenuType.ADMIN) {
-            wrapper.isNull(Menu::getTenantId);
+            wrapper.eq(Menu::getType, MenuType.ADMIN)
+                    .isNull(Menu::getTenantId);
         } else {
-            wrapper.eq(Menu::getTenantId, menu.getTenantId());
+            wrapper.in(Menu::getType, TENANT_MENU_TYPES)
+                    .eq(Menu::getTenantId, menu.getTenantId());
         }
         if (menuRepository.selectCount(wrapper) > 0) {
             throw new ProblemDetailsException(ErrorCode.MENU_CODE_DUPLICATED,
@@ -298,11 +345,17 @@ public class MenuServiceImpl implements MenuService {
         if (parent == null) {
             throw new ProblemDetailsException(ErrorCode.MENU_PARENT_NOT_FOUND, "父级菜单不存在");
         }
-        if (parent.getType() != menu.getType()) {
-            throw new ProblemDetailsException(ErrorCode.MENU_PARENT_INVALID, "父级菜单类型不一致");
-        }
-        if (menu.getType() == MenuType.NORMAL && !Objects.equals(parent.getTenantId(), menu.getTenantId())) {
-            throw new ProblemDetailsException(ErrorCode.MENU_PARENT_INVALID, "父级菜单不属于当前租户");
+        if (menu.getType() == MenuType.ADMIN) {
+            if (parent.getType() != MenuType.ADMIN) {
+                throw new ProblemDetailsException(ErrorCode.MENU_PARENT_INVALID, "父级菜单类型不一致");
+            }
+        } else {
+            if (parent.getType() == MenuType.ADMIN) {
+                throw new ProblemDetailsException(ErrorCode.MENU_PARENT_INVALID, "父级菜单类型不一致");
+            }
+            if (!Objects.equals(parent.getTenantId(), menu.getTenantId())) {
+                throw new ProblemDetailsException(ErrorCode.MENU_PARENT_INVALID, "父级菜单不属于当前租户");
+            }
         }
         if (StringUtils.isNotBlank(currentId) && Objects.equals(parent.getId(), currentId)) {
             throw new ProblemDetailsException(ErrorCode.MENU_PARENT_INVALID, "父级菜单不能是自身");
@@ -325,18 +378,18 @@ public class MenuServiceImpl implements MenuService {
         return StringUtils.isBlank(parentId) ? null : parentId.trim();
     }
 
-    private List<MenuVO> buildTree(List<Menu> menus) {
-        Map<String, MenuVO> nodes = new LinkedHashMap<>();
+    private List<TreeNode<MenuVO>> buildTree(List<Menu> menus) {
+        Map<String, TreeNode<MenuVO>> nodes = new LinkedHashMap<>();
         for (Menu menu : menus) {
-            nodes.put(menu.getId(), converter.toVO(menu));
+            nodes.put(menu.getId(), converter.toTreeNode(converter.toVO(menu)));
         }
-        List<MenuVO> roots = new ArrayList<>();
-        for (MenuVO node : nodes.values()) {
-            MenuVO parent = node.getParentId() == null ? null : nodes.get(node.getParentId());
+        List<TreeNode<MenuVO>> roots = new ArrayList<>();
+        for (Menu menu : menus) {
+            TreeNode<MenuVO> parent = menu.getParentId() == null ? null : nodes.get(menu.getParentId());
             if (parent == null) {
-                roots.add(node);
+                roots.add(nodes.get(menu.getId()));
             } else {
-                parent.getChildren().add(node);
+                parent.getChildren().add(nodes.get(menu.getId()));
             }
         }
         return roots;
@@ -351,7 +404,7 @@ public class MenuServiceImpl implements MenuService {
                         .in(Module::getCode, codes)
                         .eq(Module::getStatus, 1))
                 .stream()
-                .collect(Collectors.toMap(Module::getCode, Module::getName, (a, b) -> a));
+                .collect(Collectors.toMap(Module::getCode, Module::getName, (a, _) -> a));
         return codes.stream()
                 .filter(names::containsKey)
                 .map(code -> new ModuleOptionVO(code, names.get(code)))
