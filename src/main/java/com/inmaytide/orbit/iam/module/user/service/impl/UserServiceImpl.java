@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.inmaytide.orbit.framework.clients.module.core.api.DictionaryService;
 import com.inmaytide.orbit.framework.core.domain.AuthenticatedUser;
 import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
+import com.inmaytide.orbit.framework.core.domain.dto.EntityReference;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
 import com.inmaytide.orbit.framework.core.utils.CodecUtils;
 import com.inmaytide.orbit.framework.security.SecurityUtils;
@@ -77,6 +78,11 @@ public class UserServiceImpl implements UserService {
         Map<String, String> dictionaryShowValues = dictionaryService.findShowValueByIds(Arrays.asList(user.getGender(), user.getEmploymentStatus()));
         res.setGenderShowValue(dictionaryShowValues.get(user.getGender()));
         res.setEmploymentStatusShowValue(dictionaryShowValues.get(user.getEmploymentStatus()));
+        List<EntityReference> organizations = baseMapper.findOrganizationsByUserId(id);
+        res.setOrganizations(organizations);
+        if (!organizations.isEmpty()) {
+            res.setDefaultOrganization(organizations.get(0));
+        }
         return res;
     }
 
