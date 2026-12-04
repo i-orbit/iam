@@ -28,7 +28,7 @@ public class PasswordController {
 
     @PutMapping("current")
     @Operation(summary = "修改当前用户密码")
-    @OperationLog(operationType = OperationType.UPDATE, resourceType = "User")
+    @OperationLog(operationType = OperationType.UPDATE, resourceType = UserService.RESOURCE_TYPE)
     public AffectedResult updateCurrentPassword(
             @RequestBody @Validated UpdatePasswordRequest request) {
         return userService.updateCurrentPassword(request);

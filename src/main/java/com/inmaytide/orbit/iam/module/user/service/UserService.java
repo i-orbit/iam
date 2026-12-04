@@ -17,6 +17,8 @@ import java.util.Map;
  */
 public interface UserService extends AuthenticatedUserService {
 
+    String RESOURCE_TYPE = "User";
+
     Map<String, String> findFieldValues(List<String> ids, SFunction<User, String> valueColumn);
 
     UserVO get(String id);
