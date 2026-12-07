@@ -16,6 +16,7 @@ import com.inmaytide.orbit.iam.module.role.domain.RoleQuery;
 import com.inmaytide.orbit.iam.module.role.domain.RoleVO;
 import com.inmaytide.orbit.iam.module.role.repository.RoleMenuRepository;
 import com.inmaytide.orbit.iam.module.role.repository.RoleRepository;
+import com.inmaytide.orbit.iam.module.role.service.RoleDataPermissionService;
 import com.inmaytide.orbit.iam.module.role.service.RoleService;
 import com.inmaytide.orbit.iam.module.tenant.support.TenantScope;
 import lombok.RequiredArgsConstructor;
@@ -44,6 +45,8 @@ public class RoleServiceImpl implements RoleService {
 
     private final RoleConverter converter;
 
+    private final RoleDataPermissionService dataPermissionService;
+
     @Override
     public PageResult<RoleVO> pagination(RoleQuery query) {
         LambdaQueryWrapper<Role> wrapper = Wrappers.lambdaQuery(Role.class)
@@ -71,6 +74,9 @@ public class RoleServiceImpl implements RoleService {
         TenantScope.checkOwnership(role.getTenantId());
         RoleVO vo = converter.toVO(role);
         vo.setMenuIds(findMenuIds(id));
+        var permissions = dataPermissionService.get(id);
+        vo.setOrganizationIds(permissions.organizationIds());
+        vo.setAreaIds(permissions.areaIds());
         return Optional.of(vo);
     }
 

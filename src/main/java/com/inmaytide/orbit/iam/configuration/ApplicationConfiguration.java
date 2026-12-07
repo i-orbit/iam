@@ -12,11 +12,11 @@ public class ApplicationConfiguration {
 
     @Bean
     public OpenAPI openAPI() {
-        return new OpenAPI()
-                .info(new Info()
-                        .title("Orbit IAM API")
-                        .description("统一身份认证与权限管理系统接口文档")
-                        .version("1.0.0"));
+        Info info = new Info()
+                .title("Orbit IAM API")
+                .description("统一身份认证与权限管理系统接口文档")
+                .version("1.0.0");
+        return new OpenAPI().info(info);
     }
 
     @Bean

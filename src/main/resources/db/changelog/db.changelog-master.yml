@@ -9,3 +9,5 @@ databaseChangeLog:
       file: db/changelog/changes/004-module-tenant-table.xml
   - include:
       file: db/changelog/changes/005-module-standard-menu-table.xml
+  - include:
+      file: db/changelog/changes/006-module-area-table.xml

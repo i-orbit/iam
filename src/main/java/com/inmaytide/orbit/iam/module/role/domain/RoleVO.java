@@ -42,10 +42,7 @@ public class RoleVO {
     @Schema(description = "关联权限ID列表")
     private List<String> permissionIds = new ArrayList<>();
 
-    @Schema(description = "关联区域ID列表")
-    private List<String> areaIds = new ArrayList<>();
-
-    @Schema(description = "关联组织ID列表")
-    private List<String> organizationIds = new ArrayList<>();
+    @Schema(description = "关联数据权限")
+    private RoleDataPermissions dataPermissions;
 
 }

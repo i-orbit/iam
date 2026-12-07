@@ -1,0 +1,51 @@
+package com.inmaytide.orbit.iam.module.user.repository;
+
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.inmaytide.orbit.framework.core.domain.dto.EntityReference;
+import com.inmaytide.orbit.iam.module.user.domain.User;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+
+import java.util.List;
+
+/**
+ * @author inmaytide
+ * @since 2026/7/7
+ */
+@Mapper
+public interface UserRepository extends BaseMapper<User> {
+
+    String ACTIVE_USER_ROLES = """
+            from t_user_role ur
+            join t_role r on r.id = ur.role_id and r.deleted = 0 and r.status = 1
+            join t_user u on u.id = ur.user_id and u.deleted = 0 and u.status in (0, 1, 2, 3)
+                and u.tenant_id = r.tenant_id
+            """;
+
+    @Select("select distinct r.code " + ACTIVE_USER_ROLES + """
+            where u.id = #{userId} and u.tenant_id = #{tenantId}
+                and r.code is not null and r.code <> ''
+            order by r.code
+            """)
+    List<String> findRoleCodes(@Param("userId") String userId, @Param("tenantId") String tenantId);
+
+    @Select("select distinct p.code " + ACTIVE_USER_ROLES + """
+            join t_role_permission rp on rp.role_id = r.id
+            join t_permission p on p.id = rp.permission_id and p.deleted = 0 and p.status = 1
+            where u.id = #{userId} and u.tenant_id = #{tenantId}
+                and p.code is not null and p.code <> ''
+            order by p.code
+            """)
+    List<String> findPermissionCodes(@Param("userId") String userId, @Param("tenantId") String tenantId);
+
+    @Select("""
+            select o.id, o.name
+            from t_user_organization uo
+            join t_organization o on o.id = uo.organization_id and o.deleted = 0 and o.status = 1
+            where uo.user_id = #{userId}
+            order by uo.defaulted desc, uo.show_order asc, o.name asc
+            """)
+    List<EntityReference> findOrganizationsByUserId(@Param("userId") String userId);
+
+}

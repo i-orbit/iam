@@ -63,3 +63,5 @@ logging:
   level:
     ROOT: info
     com.inmaytide.orbit: debug
+  pattern:
+    dateformat: yyyy-MM-dd HH:mm:ss.SSS

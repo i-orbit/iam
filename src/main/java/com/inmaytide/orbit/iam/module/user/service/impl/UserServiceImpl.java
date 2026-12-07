@@ -4,22 +4,27 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.inmaytide.orbit.framework.clients.module.core.api.DictionaryService;
 import com.inmaytide.orbit.framework.core.domain.AuthenticatedUser;
+import com.inmaytide.orbit.framework.core.domain.AuthenticatedUserAuthorization;
 import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
 import com.inmaytide.orbit.framework.core.domain.dto.EntityReference;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
 import com.inmaytide.orbit.framework.core.utils.CodecUtils;
 import com.inmaytide.orbit.framework.security.SecurityUtils;
+import com.inmaytide.orbit.framework.security.configuration.SecurityErrorCode;
 import com.inmaytide.orbit.iam.constants.ErrorCode;
+import com.inmaytide.orbit.iam.module.role.domain.RoleDataPermissions;
+import com.inmaytide.orbit.iam.module.role.service.RoleDataPermissionService;
 import com.inmaytide.orbit.iam.module.tenant.support.TenantScope;
 import com.inmaytide.orbit.iam.module.user.converter.UserConverter;
 import com.inmaytide.orbit.iam.module.user.domain.CreateOrUpdateUserRequest;
 import com.inmaytide.orbit.iam.module.user.domain.UpdatePasswordRequest;
 import com.inmaytide.orbit.iam.module.user.domain.User;
 import com.inmaytide.orbit.iam.module.user.domain.UserVO;
-import com.inmaytide.orbit.iam.module.user.mapper.UserMapper;
+import com.inmaytide.orbit.iam.module.user.repository.UserRepository;
 import com.inmaytide.orbit.iam.module.user.service.UserService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.annotation.Primary;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,9 +38,10 @@ import java.util.stream.Collectors;
  */
 @Primary
 @Service
+@RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
 
-    private final UserMapper baseMapper;
+    private final UserRepository repository;
 
     private final UserConverter converter;
 
@@ -43,13 +49,8 @@ public class UserServiceImpl implements UserService {
 
     private final PasswordEncoder passwordEncoder;
 
-    public UserServiceImpl(UserMapper baseMapper, UserConverter converter,
-                           DictionaryService dictionaryService, PasswordEncoder passwordEncoder) {
-        this.baseMapper = baseMapper;
-        this.converter = converter;
-        this.dictionaryService = dictionaryService;
-        this.passwordEncoder = passwordEncoder;
-    }
+    private final RoleDataPermissionService dataPermissionService;
+
 
     @Override
     public Map<String, String> findFieldValues(List<String> ids, SFunction<User, String> valueColumn) {
@@ -60,25 +61,23 @@ public class UserServiceImpl implements UserService {
         wrapper.select(User::getId, valueColumn);
         wrapper.in(User::getId, ids);
         TenantScope.applyTenantFilter(wrapper, User::getTenantId, null);
-        return baseMapper.selectList(wrapper)
+        return repository.selectList(wrapper)
                 .stream()
                 .collect(Collectors.toMap(User::getId, valueColumn));
-
     }
 
     @Override
     public UserVO get(String id) {
-        User user = baseMapper.selectById(id);
+        User user = repository.selectById(id);
         if (user == null) {
-            throw new ProblemDetailsException(ErrorCode.USER_NOT_FOUND,
-                    "未找到ID为[%s]的用户信息".formatted(id));
+            throw new ProblemDetailsException(ErrorCode.USER_NOT_FOUND, "未找到ID为[%s]的用户信息".formatted(id));
         }
         TenantScope.checkOwnership(user.getTenantId());
         UserVO res = converter.toVO(user);
         Map<String, String> dictionaryShowValues = dictionaryService.findShowValueByIds(Arrays.asList(user.getGender(), user.getEmploymentStatus()));
         res.setGenderShowValue(dictionaryShowValues.get(user.getGender()));
         res.setEmploymentStatusShowValue(dictionaryShowValues.get(user.getEmploymentStatus()));
-        List<EntityReference> organizations = baseMapper.findOrganizationsByUserId(id);
+        List<EntityReference> organizations = repository.findOrganizationsByUserId(id);
         res.setOrganizations(organizations);
         if (!organizations.isEmpty()) {
             res.setDefaultOrganization(organizations.get(0));
@@ -97,11 +96,16 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Cacheable(cacheNames = "users", key = "#result.id", unless = "#result == null")
     public Optional<AuthenticatedUser> getCurrentAuthenticatedUser() {
         return SecurityUtils.getCurrentAuthenticatedUserId()
-                .flatMap(id -> Optional.ofNullable(baseMapper.selectById(id)))
+                .flatMap(id -> Optional.ofNullable(repository.selectById(id)))
                 .map(user -> {
-                    AuthenticatedUser authenticatedUser = new AuthenticatedUser();
+                    var dataPermissions = dataPermissionService.effectiveDataPermissions(user.getId(), user.getTenantId());
+                    var organizationIds = dataPermissions.stream().map(RoleDataPermissions::organizationIds).flatMap(Collection::stream).distinct().sorted().toList();
+                    var areaIds = dataPermissions.stream().map(RoleDataPermissions::areaIds).flatMap(Collection::stream).distinct().sorted().toList();
+
+                    var authenticatedUser = new AuthenticatedUser();
                     authenticatedUser.setId(user.getId());
                     authenticatedUser.setTenantId(user.getTenantId());
                     authenticatedUser.setUsername(user.getUsername());
@@ -110,6 +114,13 @@ public class UserServiceImpl implements UserService {
                     authenticatedUser.setPhone(user.getPhone());
                     authenticatedUser.setEmail(user.getEmail());
                     authenticatedUser.setStatus(user.getStatus());
+                    var authorization = AuthenticatedUserAuthorization.builder()
+                            .roleCodes(repository.findRoleCodes(user.getId(), user.getTenantId()))
+                            .permissionCodes(repository.findPermissionCodes(user.getId(), user.getTenantId()))
+                            .organizationIds(organizationIds)
+                            .areaIds(areaIds)
+                            .build();
+                    authenticatedUser.setAuthorization(authorization);
                     return authenticatedUser;
                 });
     }
@@ -117,12 +128,10 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public AffectedResult updateCurrentPassword(UpdatePasswordRequest request) {
-        String userId = SecurityUtils.getCurrentAuthenticatedUserId()
-                .orElseThrow(() -> new AccessDeniedException("当前用户未登录"));
-        User user = baseMapper.selectById(userId);
+        String userId = SecurityUtils.getCurrentAuthenticatedUserId().orElseThrow(() -> new ProblemDetailsException(SecurityErrorCode.AUTHENTICATION_REQUIRED));
+        User user = repository.selectById(userId);
         if (user == null) {
-            throw new ProblemDetailsException(ErrorCode.USER_NOT_FOUND,
-                    "未找到ID为[%s]的用户信息".formatted(userId));
+            throw new ProblemDetailsException(ErrorCode.USER_NOT_FOUND, "未找到ID为[%s]的用户信息".formatted(userId));
         }
         String oldPassword = decryptPassword(request.getOldPassword());
         String newPassword = decryptPassword(request.getNewPassword());
@@ -136,7 +145,7 @@ public class UserServiceImpl implements UserService {
             throw new ProblemDetailsException(ErrorCode.USER_PASSWORD_INVALID, "新密码不能与原密码相同");
         }
         user.setPassword(passwordEncoder.encode(newPassword));
-        baseMapper.updateById(user);
+        repository.updateById(user);
         return AffectedResult.of(1);
     }
 

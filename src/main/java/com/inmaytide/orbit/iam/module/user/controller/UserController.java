@@ -5,7 +5,9 @@ import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
 import com.inmaytide.orbit.framework.core.domain.dto.BatchIdsRequest;
 import com.inmaytide.orbit.framework.core.domain.dto.PageResult;
 import com.inmaytide.orbit.framework.core.domain.group.Update;
+import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
 import com.inmaytide.orbit.framework.core.utils.MoreStrings;
+import com.inmaytide.orbit.framework.security.configuration.SecurityErrorCode;
 import com.inmaytide.orbit.iam.module.user.domain.CreateOrUpdateUserRequest;
 import com.inmaytide.orbit.iam.module.user.domain.User;
 import com.inmaytide.orbit.iam.module.user.domain.UserQuery;
@@ -13,6 +15,8 @@ import com.inmaytide.orbit.iam.module.user.domain.UserVO;
 import com.inmaytide.orbit.iam.module.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,16 +26,13 @@ import java.util.Map;
  * @author inmaytide
  * @since 2026/7/7
  */
-@RestController
 @Tag(name = "用户管理")
+@RequiredArgsConstructor
+@RestController
 @RequestMapping("/api/users")
 public class UserController {
 
     private final UserService userService;
-
-    public UserController(UserService userService) {
-        this.userService = userService;
-    }
 
     @GetMapping("{id}")
     @Operation(summary = "查询指定用户的详细信息")
@@ -78,7 +79,9 @@ public class UserController {
     @GetMapping("/current")
     @Operation(summary = "获取当前请求认证信息关联的用户详细信息")
     public AuthenticatedUser getCurrentAuthenticatedUser() {
-        return userService.getCurrentAuthenticatedUser().orElse(null);
+        return userService
+                .getCurrentAuthenticatedUser()
+                .orElseThrow(() -> new ProblemDetailsException(SecurityErrorCode.AUTHENTICATION_REQUIRED));
     }
 
 }
