@@ -19,6 +19,7 @@ import com.inmaytide.orbit.iam.module.role.repository.RoleRepository;
 import com.inmaytide.orbit.iam.module.role.service.RoleDataPermissionService;
 import com.inmaytide.orbit.iam.module.role.service.RoleService;
 import com.inmaytide.orbit.iam.module.tenant.support.TenantScope;
+import com.inmaytide.orbit.iam.module.user.service.AuthenticatedUserCache;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.security.access.AccessDeniedException;
@@ -46,6 +47,8 @@ public class RoleServiceImpl implements RoleService {
     private final RoleConverter converter;
 
     private final RoleDataPermissionService dataPermissionService;
+
+    private final AuthenticatedUserCache authenticatedUserCache;
 
     @Override
     public PageResult<RoleVO> pagination(RoleQuery query) {
@@ -112,6 +115,7 @@ public class RoleServiceImpl implements RoleService {
             relation.setMenuId(menuId);
             roleMenuRepository.insert(relation);
         }
+        authenticatedUserCache.invalidateTenantAfterCommit(role.getTenantId());
         return ids;
     }
 

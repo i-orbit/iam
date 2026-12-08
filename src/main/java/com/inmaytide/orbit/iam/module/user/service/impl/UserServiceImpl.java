@@ -7,6 +7,7 @@ import com.inmaytide.orbit.framework.core.domain.AuthenticatedUser;
 import com.inmaytide.orbit.framework.core.domain.AuthenticatedUserAuthorization;
 import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
 import com.inmaytide.orbit.framework.core.domain.dto.EntityReference;
+import com.inmaytide.orbit.framework.core.exception.CommonErrorCode;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
 import com.inmaytide.orbit.framework.core.utils.CodecUtils;
 import com.inmaytide.orbit.framework.security.SecurityUtils;
@@ -21,9 +22,9 @@ import com.inmaytide.orbit.iam.module.user.domain.UpdatePasswordRequest;
 import com.inmaytide.orbit.iam.module.user.domain.User;
 import com.inmaytide.orbit.iam.module.user.domain.UserVO;
 import com.inmaytide.orbit.iam.module.user.repository.UserRepository;
+import com.inmaytide.orbit.iam.module.user.service.AuthenticatedUserCache;
 import com.inmaytide.orbit.iam.module.user.service.UserService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.annotation.Primary;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -50,6 +51,8 @@ public class UserServiceImpl implements UserService {
     private final PasswordEncoder passwordEncoder;
 
     private final RoleDataPermissionService dataPermissionService;
+
+    private final AuthenticatedUserCache authenticatedUserCache;
 
 
     @Override
@@ -80,7 +83,7 @@ public class UserServiceImpl implements UserService {
         List<EntityReference> organizations = repository.findOrganizationsByUserId(id);
         res.setOrganizations(organizations);
         if (!organizations.isEmpty()) {
-            res.setPrimaryOrganization(organizations.get(0));
+            res.setPrimaryOrganization(organizations.getFirst());
         }
         return res;
     }
@@ -96,10 +99,15 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    @Cacheable(cacheNames = "users", key = "#result.id", unless = "#result == null")
     public Optional<AuthenticatedUser> getCurrentAuthenticatedUser() {
+        String tenantId = SecurityUtils.getCurrentTenantId().orElse("");
         return SecurityUtils.getCurrentAuthenticatedUserId()
-                .flatMap(id -> Optional.ofNullable(repository.selectById(id)))
+                .flatMap(userId -> authenticatedUserCache.get(tenantId, userId, () -> loadCurrentAuthenticatedUser(userId, tenantId)));
+    }
+
+    private Optional<AuthenticatedUser> loadCurrentAuthenticatedUser(String userId, String tenantId) {
+        return Optional.ofNullable(repository.selectById(userId))
+                .filter(user -> Objects.equals(tenantId, Objects.toString(user.getTenantId(), "")))
                 .map(user -> {
                     var dataPermissions = dataPermissionService.effectiveDataPermissions(user.getId(), user.getTenantId());
                     var organizationIds = dataPermissions.stream().map(RoleDataPermissions::organizationIds).flatMap(Collection::stream).distinct().sorted().toList();
@@ -145,7 +153,12 @@ public class UserServiceImpl implements UserService {
             throw new ProblemDetailsException(ErrorCode.USER_PASSWORD_INVALID, "新密码不能与原密码相同");
         }
         user.setPassword(passwordEncoder.encode(newPassword));
-        repository.updateById(user);
+        if (repository.updateById(user) == 1) {
+            authenticatedUserCache.invalidateUserAfterCommit(userId);
+        } else {
+            throw new ProblemDetailsException(CommonErrorCode.CONFLICT,
+                    "用户信息已变更，请重试");
+        }
         return AffectedResult.of(1);
     }
 

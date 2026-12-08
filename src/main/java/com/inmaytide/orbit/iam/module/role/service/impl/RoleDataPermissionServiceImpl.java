@@ -13,6 +13,7 @@ import com.inmaytide.orbit.iam.module.role.repository.RoleDataPermissionReposito
 import com.inmaytide.orbit.iam.module.role.repository.RoleRepository;
 import com.inmaytide.orbit.iam.module.role.service.RoleDataPermissionService;
 import com.inmaytide.orbit.iam.module.tenant.support.TenantScope;
+import com.inmaytide.orbit.iam.module.user.service.AuthenticatedUserCache;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -34,6 +35,8 @@ public class RoleDataPermissionServiceImpl implements RoleDataPermissionService 
     private final RoleRepository roles;
 
     private final RoleDataPermissionRepository grants;
+
+    private final AuthenticatedUserCache authenticatedUserCache;
 
     @Override
     public RoleDataPermissions get(String roleId) {
@@ -64,7 +67,7 @@ public class RoleDataPermissionServiceImpl implements RoleDataPermissionService 
         if (!areas.isEmpty()) {
             grants.insertAreas(role.getId(), areas);
         }
-//        authorizationCache.invalidateAfterCommit(role.getTenantId());
+        authenticatedUserCache.invalidateTenantAfterCommit(role.getTenantId());
         return new RoleDataPermissions(organizations, areas);
     }
 

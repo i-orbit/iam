@@ -16,6 +16,7 @@ import com.inmaytide.orbit.iam.module.organization.repository.OrganizationReposi
 import com.inmaytide.orbit.iam.module.tenant.domain.Tenant;
 import com.inmaytide.orbit.iam.module.tenant.repository.TenantRepository;
 import com.inmaytide.orbit.iam.module.tenant.support.TenantScope;
+import com.inmaytide.orbit.iam.module.user.service.AuthenticatedUserCache;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -33,8 +34,12 @@ public class AreaService {
     public static final String RESOURCE_TYPE = "area";
 
     private final AreaRepository repository;
+
     private final OrganizationRepository organizationRepository;
+
     private final TenantRepository tenantRepository;
+
+    private final AuthenticatedUserCache authenticatedUserCache;
 
     public PageResult<AreaVO> pagination(PageQuery query, String tenantId, String organizationId,
                                          String parentId, AreaType type) {
@@ -95,7 +100,7 @@ public class AreaService {
         }
         AffectedResult result = AffectedResult.of(repository.deleteById(area.getId()));
         if (result.isAffected()) {
-//            authorizationCache.invalidateAfterCommit(area.getTenantId());
+            authenticatedUserCache.invalidateTenantAfterCommit(area.getTenantId());
         }
         return result;
     }
