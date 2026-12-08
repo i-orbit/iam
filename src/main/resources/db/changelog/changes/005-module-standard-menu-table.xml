@@ -57,4 +57,9 @@
         </createIndex>
     </changeSet>
 
+    <changeSet id="expand-standard-menu-icon" author="inmaytide">
+        <modifyDataType tableName="t_standard_menu" columnName="icon" newDataType="LONGTEXT"/>
+        <setColumnRemarks tableName="t_standard_menu" columnName="icon" columnDataType="LONGTEXT" remarks="菜单图标"/>
+    </changeSet>
+
 </databaseChangeLog>

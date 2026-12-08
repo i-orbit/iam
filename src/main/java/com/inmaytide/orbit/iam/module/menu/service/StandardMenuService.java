@@ -33,6 +33,8 @@ public interface StandardMenuService {
      */
     AffectedResult syncToTenants(String moduleCode);
 
+    void ensureBasicModuleMenus(String moduleCode);
+
     /**
      * 租户开通模块后，按编码补齐缺失的普通业务菜单。
      */

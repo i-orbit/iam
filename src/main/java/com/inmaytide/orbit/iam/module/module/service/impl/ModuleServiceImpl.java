@@ -17,6 +17,7 @@ import com.inmaytide.orbit.iam.module.menu.domain.Menu;
 import com.inmaytide.orbit.iam.module.menu.domain.StandardMenu;
 import com.inmaytide.orbit.iam.module.menu.repository.MenuRepository;
 import com.inmaytide.orbit.iam.module.menu.repository.StandardMenuRepository;
+import com.inmaytide.orbit.iam.module.menu.service.StandardMenuService;
 import com.inmaytide.orbit.iam.module.tenant.domain.TenantModule;
 import com.inmaytide.orbit.iam.module.tenant.repository.TenantModuleRepository;
 import lombok.RequiredArgsConstructor;
@@ -44,6 +45,8 @@ public class ModuleServiceImpl implements ModuleService {
 
     private final TenantModuleRepository tenantModuleRepository;
 
+    private final StandardMenuService standardMenuService;
+
     @Override
     public List<ModuleVO> list(ModuleQuery query) {
         LambdaQueryWrapper<Module> wrapper = Wrappers.lambdaQuery(Module.class)
@@ -64,7 +67,7 @@ public class ModuleServiceImpl implements ModuleService {
                         .orderByAsc(Module::getShowOrder)
                         .orderByAsc(Module::getCode))
                 .stream()
-                .map(module -> new ModuleOptionVO(module.getCode(), module.getName()))
+                .map(module -> new ModuleOptionVO(module.getCode(), module.getName(), module.getSystemBasic()))
                 .toList();
     }
 
@@ -87,7 +90,11 @@ public class ModuleServiceImpl implements ModuleService {
         if (module.getShowOrder() == null) {
             module.setShowOrder(0);
         }
+        module.setSystemBasic(request.getSystemBasic() == null ? 0 : request.getSystemBasic());
         repository.insert(module);
+        if (isActiveBasic(module)) {
+            standardMenuService.ensureBasicModuleMenus(module.getCode());
+        }
         return converter.toVO(module);
     }
 
@@ -96,12 +103,20 @@ public class ModuleServiceImpl implements ModuleService {
     public ModuleVO update(CreateOrUpdateModuleRequest request) {
         Module module = require(request.getId());
         validateCode(request.getCode(), module.getId());
+        boolean wasActiveBasic = isActiveBasic(module);
+        String previousCode = module.getCode();
         module.setCode(request.getCode().trim());
         module.setName(request.getName().trim());
+        if (request.getSystemBasic() != null) {
+            module.setSystemBasic(request.getSystemBasic());
+        }
         module.setDescription(request.getDescription());
         module.setStatus(request.getStatus() == null ? module.getStatus() : request.getStatus());
         module.setShowOrder(request.getShowOrder() == null ? module.getShowOrder() : request.getShowOrder());
         repository.updateById(module);
+        if (isActiveBasic(module) && (!wasActiveBasic || !previousCode.equals(module.getCode()))) {
+            standardMenuService.ensureBasicModuleMenus(module.getCode());
+        }
         return converter.toVO(module);
     }
 
@@ -121,6 +136,10 @@ public class ModuleServiceImpl implements ModuleService {
         }
         repository.deleteById(id);
         return AffectedResult.of(1);
+    }
+
+    private boolean isActiveBasic(Module module) {
+        return Integer.valueOf(1).equals(module.getSystemBasic()) && Integer.valueOf(1).equals(module.getStatus());
     }
 
     private Module require(String id) {

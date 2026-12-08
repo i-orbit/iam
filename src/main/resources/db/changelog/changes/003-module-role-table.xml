@@ -173,4 +173,9 @@
         <addPrimaryKey tableName="t_role_area" columnNames="role_id, area_id"/>
     </changeSet>
 
+    <changeSet id="expand-menu-icon" author="inmaytide">
+        <modifyDataType tableName="t_menu" columnName="icon" newDataType="LONGTEXT"/>
+        <setColumnRemarks tableName="t_menu" columnName="icon" columnDataType="LONGTEXT" remarks="菜单图标"/>
+    </changeSet>
+
 </databaseChangeLog>

@@ -21,4 +21,11 @@ public class ModuleOptionVO {
     @Schema(description = "模块名称")
     private String name;
 
+    @Schema(description = "是否为系统基础功能: 1是, 0否")
+    private Integer systemBasic;
+
+    public ModuleOptionVO(String code, String name) {
+        this(code, name, null);
+    }
+
 }

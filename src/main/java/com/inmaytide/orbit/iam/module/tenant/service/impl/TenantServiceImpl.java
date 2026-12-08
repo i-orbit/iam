@@ -15,6 +15,7 @@ import com.inmaytide.orbit.iam.module.tenant.domain.Tenant;
 import com.inmaytide.orbit.iam.module.tenant.domain.TenantQuery;
 import com.inmaytide.orbit.iam.module.tenant.domain.TenantVO;
 import com.inmaytide.orbit.iam.module.tenant.repository.TenantRepository;
+import com.inmaytide.orbit.iam.module.tenant.service.TenantModuleService;
 import com.inmaytide.orbit.iam.module.tenant.service.TenantService;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
@@ -35,6 +36,8 @@ public class TenantServiceImpl implements TenantService {
     private final TenantRepository repository;
 
     private final TenantConverter converter;
+
+    private final TenantModuleService tenantModuleService;
 
     @Override
     public PageResult<TenantVO> pagination(TenantQuery query) {
@@ -78,6 +81,7 @@ public class TenantServiceImpl implements TenantService {
         } catch (DuplicateKeyException e) {
             throw new IllegalArgumentException("租户编码已存在: " + tenant.getCode());
         }
+        tenantModuleService.ensureBasicMenus(tenant.getId());
         return converter.toVO(tenant);
     }
 

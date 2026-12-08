@@ -80,7 +80,7 @@ public class UserServiceImpl implements UserService {
         List<EntityReference> organizations = repository.findOrganizationsByUserId(id);
         res.setOrganizations(organizations);
         if (!organizations.isEmpty()) {
-            res.setDefaultOrganization(organizations.get(0));
+            res.setPrimaryOrganization(organizations.get(0));
         }
         return res;
     }

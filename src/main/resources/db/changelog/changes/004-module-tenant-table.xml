@@ -180,4 +180,24 @@
         </createIndex>
     </changeSet>
 
+    <changeSet id="add-system-basic-to-module" author="inmaytide">
+        <validCheckSum>9:8826d5890204f1d0421d3290f9b41373</validCheckSum>
+        <addColumn tableName="t_module">
+            <column name="system_basic" type="int" defaultValueNumeric="0" remarks="是否为系统基础功能">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="convert-existing-system-basic-to-int" author="inmaytide" dbms="mysql">
+        <preConditions onFail="MARK_RAN" onSqlOutput="IGNORE">
+            <sqlCheck expectedResult="1">
+                SELECT COUNT(*) FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND table_name = 't_module'
+                  AND column_name = 'system_basic' AND data_type != 'int'
+            </sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE t_module MODIFY COLUMN system_basic INT NOT NULL DEFAULT 0 COMMENT '是否为系统基础功能'</sql>
+    </changeSet>
+
 </databaseChangeLog>

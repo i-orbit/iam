@@ -17,8 +17,10 @@ import com.inmaytide.orbit.iam.module.menu.repository.StandardMenuRepository;
 import com.inmaytide.orbit.iam.module.menu.service.StandardMenuService;
 import com.inmaytide.orbit.iam.module.module.domain.Module;
 import com.inmaytide.orbit.iam.module.module.repository.ModuleRepository;
+import com.inmaytide.orbit.iam.module.tenant.domain.Tenant;
 import com.inmaytide.orbit.iam.module.tenant.domain.TenantModule;
 import com.inmaytide.orbit.iam.module.tenant.repository.TenantModuleRepository;
+import com.inmaytide.orbit.iam.module.tenant.repository.TenantRepository;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -55,6 +57,8 @@ public class StandardMenuServiceImpl implements StandardMenuService {
     private final ModuleRepository moduleRepository;
 
     private final TenantModuleRepository tenantModuleRepository;
+
+    private final TenantRepository tenantRepository;
 
     private final StandardMenuConverter converter;
 
@@ -127,8 +131,11 @@ public class StandardMenuServiceImpl implements StandardMenuService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public AffectedResult syncToTenants(String moduleCode) {
-        String code = requireModule(moduleCode).getCode();
-        List<String> tenantIds = tenantModuleRepository.selectList(Wrappers.<TenantModule>lambdaQuery()
+        Module module = requireModule(moduleCode);
+        String code = module.getCode();
+        List<String> tenantIds = Integer.valueOf(1).equals(module.getSystemBasic())
+                ? listTenantIds()
+                : tenantModuleRepository.selectList(Wrappers.<TenantModule>lambdaQuery()
                         .eq(TenantModule::getModuleCode, code)
                         .eq(TenantModule::getEnabled, 1))
                 .stream()
@@ -136,12 +143,31 @@ public class StandardMenuServiceImpl implements StandardMenuService {
                 .filter(StringUtils::isNotBlank)
                 .distinct()
                 .toList();
+        List<StandardMenu> templates = selectByModules(List.of(code));
         int affected = 0;
         for (String tenantId : tenantIds) {
-            affected += syncTenant(tenantId, List.of(code), true);
+            affected += syncTenant(tenantId, templates, true);
         }
         log.info("【标准菜单-同步】{moduleCode: {}, tenants: {}, affected: {}}", code, tenantIds.size(), affected);
         return AffectedResult.of(affected);
+    }
+
+    @Override
+    public void ensureBasicModuleMenus(String moduleCode) {
+        List<StandardMenu> templates = selectByModules(List.of(moduleCode));
+        if (templates.isEmpty()) {
+            return;
+        }
+        for (String tenantId : listTenantIds()) {
+            syncTenant(tenantId, templates, false);
+        }
+    }
+
+    private List<String> listTenantIds() {
+        return tenantRepository.selectList(Wrappers.<Tenant>lambdaQuery().select(Tenant::getId))
+                .stream()
+                .map(Tenant::getId)
+                .toList();
     }
 
     @Override
@@ -157,12 +183,11 @@ public class StandardMenuServiceImpl implements StandardMenuService {
         if (codes.isEmpty()) {
             return;
         }
-        int affected = syncTenant(tenantId, codes, false);
+        int affected = syncTenant(tenantId, selectByModules(codes), false);
         log.info("【标准菜单-派生】{tenantId: {}, modules: {}, affected: {}}", tenantId, codes, affected);
     }
 
-    private int syncTenant(String tenantId, Collection<String> moduleCodes, boolean overwrite) {
-        List<StandardMenu> templates = selectByModules(moduleCodes);
+    private int syncTenant(String tenantId, List<StandardMenu> templates, boolean overwrite) {
         if (templates.isEmpty()) {
             return 0;
         }

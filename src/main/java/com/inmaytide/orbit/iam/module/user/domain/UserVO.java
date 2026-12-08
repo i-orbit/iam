@@ -70,10 +70,10 @@ public class UserVO {
     private String employmentStatusShowValue;
 
     @Schema(description = "默认组织")
-    private EntityReference defaultOrganization;
+    private EntityReference primaryOrganization;
 
     @Schema(description = "默认岗位")
-    private EntityReference defaultPosition;
+    private EntityReference primaryPosition;
 
     @Schema(description = "所属组织列表")
     private List<EntityReference> organizations;

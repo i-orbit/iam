@@ -22,6 +22,8 @@ public class Module extends TombstoneEntity {
 
     private String description;
 
+    private Integer systemBasic = 0;
+
     private Integer status = 1;
 
     private Integer showOrder = 0;

@@ -11,3 +11,13 @@ databaseChangeLog:
       file: db/changelog/changes/005-module-standard-menu-table.xml
   - include:
       file: db/changelog/changes/006-module-area-table.xml
+  - include:
+      file: db/changelog/changes/007-module-user-group-table.xml
+  - changeSet:
+      id: seed-base-modules
+      author: inmaytide
+      runOnChange: true
+      changes:
+        - sqlFile:
+            path: sql/base-modules.sql
+            relativeToChangelogFile: true

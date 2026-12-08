@@ -25,6 +25,9 @@ public class ModuleVO {
     @Schema(description = "模块描述")
     private String description;
 
+    @Schema(description = "是否为系统基础功能: 1是, 0否")
+    private Integer systemBasic;
+
     @Schema(description = "状态: 1启用, 0禁用")
     private Integer status;
 

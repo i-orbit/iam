@@ -2,6 +2,8 @@ package com.inmaytide.orbit.iam.module.module.domain;
 
 import com.inmaytide.orbit.framework.core.domain.group.Update;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.groups.Default;
 import lombok.Data;
@@ -28,6 +30,11 @@ public class CreateOrUpdateModuleRequest {
 
     @Schema(description = "模块描述")
     private String description;
+
+    @Min(value = 0, groups = {Default.class, Update.class})
+    @Max(value = 1, groups = {Default.class, Update.class})
+    @Schema(description = "是否为系统基础功能: 1是, 0否")
+    private Integer systemBasic;
 
     @Schema(description = "状态: 1启用, 0禁用")
     private Integer status = 1;

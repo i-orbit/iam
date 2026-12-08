@@ -74,9 +74,7 @@ public class RoleServiceImpl implements RoleService {
         TenantScope.checkOwnership(role.getTenantId());
         RoleVO vo = converter.toVO(role);
         vo.setMenuIds(findMenuIds(id));
-        var permissions = dataPermissionService.get(id);
-        vo.setOrganizationIds(permissions.organizationIds());
-        vo.setAreaIds(permissions.areaIds());
+        vo.setDataPermissions(dataPermissionService.get(id));
         return Optional.of(vo);
     }
 

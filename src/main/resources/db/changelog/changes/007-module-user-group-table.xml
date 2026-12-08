@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="create-user-group-table" author="inmaytide">
+        <createTable tableName="t_user_group" remarks="租户用户组">
+            <column name="id" type="varchar(64)" remarks="主键">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="tenant_id" type="varchar(64)" remarks="所属租户">
+                <constraints nullable="false"/>
+            </column>
+            <column name="name" type="varchar(64)" remarks="名称">
+                <constraints nullable="false"/>
+            </column>
+            <column name="description" type="varchar(512)" defaultValue="" remarks="描述">
+                <constraints nullable="false"/>
+            </column>
+            <column name="purpose" type="varchar(256)" defaultValue="" remarks="用途">
+                <constraints nullable="false"/>
+            </column>
+            <column name="leader_id" type="varchar(64)" remarks="组长用户ID"/>
+            <column name="created_by" type="varchar(64)" remarks="创建人"/>
+            <column name="created_at" type="timestamp" defaultValueComputed="CURRENT_TIMESTAMP" remarks="创建时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_by" type="varchar(64)" remarks="更新人"/>
+            <column name="updated_at" type="timestamp" defaultValueComputed="CURRENT_TIMESTAMP" remarks="修改时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="int" defaultValueNumeric="0" remarks="版本号">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deleted" type="int" defaultValueNumeric="0" remarks="逻辑删除标识">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createIndex tableName="t_user_group" indexName="idx_user_group_tenant_name">
+            <column name="tenant_id"/>
+            <column name="deleted"/>
+            <column name="name"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="create-user-group-member-table" author="inmaytide">
+        <createTable tableName="t_user_group_member" remarks="用户组成员">
+            <column name="id" type="varchar(64)" remarks="主键">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="group_id" type="varchar(64)" remarks="用户组ID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="user_id" type="varchar(64)" remarks="用户ID">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="t_user_group_member" columnNames="group_id,user_id"
+                             constraintName="uk_user_group_member"/>
+    </changeSet>
+</databaseChangeLog>
