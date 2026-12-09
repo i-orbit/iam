@@ -19,7 +19,12 @@ import com.inmaytide.orbit.iam.module.module.domain.Module;
 import com.inmaytide.orbit.iam.module.module.repository.ModuleRepository;
 import com.inmaytide.orbit.iam.module.tenant.domain.Tenant;
 import com.inmaytide.orbit.iam.module.tenant.domain.TenantModule;
+import com.inmaytide.orbit.iam.module.tenant.domain.TenantOrder;
+import com.inmaytide.orbit.iam.module.tenant.domain.TenantOrderModule;
+import com.inmaytide.orbit.iam.module.tenant.domain.TenantOrderStatus;
 import com.inmaytide.orbit.iam.module.tenant.repository.TenantModuleRepository;
+import com.inmaytide.orbit.iam.module.tenant.repository.TenantOrderModuleRepository;
+import com.inmaytide.orbit.iam.module.tenant.repository.TenantOrderRepository;
 import com.inmaytide.orbit.iam.module.tenant.repository.TenantRepository;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
@@ -28,13 +33,17 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * @author inmaytide
@@ -57,6 +66,10 @@ public class StandardMenuServiceImpl implements StandardMenuService {
     private final ModuleRepository moduleRepository;
 
     private final TenantModuleRepository tenantModuleRepository;
+
+    private final TenantOrderRepository tenantOrderRepository;
+
+    private final TenantOrderModuleRepository tenantOrderModuleRepository;
 
     private final TenantRepository tenantRepository;
 
@@ -135,14 +148,7 @@ public class StandardMenuServiceImpl implements StandardMenuService {
         String code = module.getCode();
         List<String> tenantIds = Integer.valueOf(1).equals(module.getSystemBasic())
                 ? listTenantIds()
-                : tenantModuleRepository.selectList(Wrappers.<TenantModule>lambdaQuery()
-                        .eq(TenantModule::getModuleCode, code)
-                        .eq(TenantModule::getEnabled, 1))
-                .stream()
-                .map(TenantModule::getTenantId)
-                .filter(StringUtils::isNotBlank)
-                .distinct()
-                .toList();
+                : listTenantIdsByModule(code);
         List<StandardMenu> templates = selectByModules(List.of(code));
         int affected = 0;
         for (String tenantId : tenantIds) {
@@ -168,6 +174,41 @@ public class StandardMenuServiceImpl implements StandardMenuService {
                 .stream()
                 .map(Tenant::getId)
                 .toList();
+    }
+
+    /**
+     * 模块实际开通的租户: License 显式授权 + 处于有效期内的已支付订单授权。
+     */
+    private List<String> listTenantIdsByModule(String moduleCode) {
+        Set<String> tenantIds = tenantModuleRepository.selectList(Wrappers.<TenantModule>lambdaQuery()
+                        .eq(TenantModule::getModuleCode, moduleCode)
+                        .eq(TenantModule::getEnabled, 1))
+                .stream()
+                .map(TenantModule::getTenantId)
+                .filter(StringUtils::isNotBlank)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        List<String> orderIds = tenantOrderModuleRepository.selectList(Wrappers.<TenantOrderModule>lambdaQuery()
+                        .eq(TenantOrderModule::getModuleCode, moduleCode))
+                .stream()
+                .map(TenantOrderModule::getOrderId)
+                .filter(StringUtils::isNotBlank)
+                .distinct()
+                .toList();
+        if (!orderIds.isEmpty()) {
+            Instant now = Instant.now();
+            tenantOrderRepository.selectList(Wrappers.<TenantOrder>lambdaQuery()
+                            .in(TenantOrder::getId, orderIds)
+                            .eq(TenantOrder::getStatus, TenantOrderStatus.PAID.name())
+                            .isNotNull(TenantOrder::getStartAt)
+                            .le(TenantOrder::getStartAt, now)
+                            .isNotNull(TenantOrder::getEndAt)
+                            .gt(TenantOrder::getEndAt, now))
+                    .stream()
+                    .map(TenantOrder::getTenantId)
+                    .filter(StringUtils::isNotBlank)
+                    .forEach(tenantIds::add);
+        }
+        return List.copyOf(tenantIds);
     }
 
     @Override

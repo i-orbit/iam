@@ -3,7 +3,6 @@ package com.inmaytide.orbit.iam.module.tenant.domain;
 import com.inmaytide.orbit.framework.core.domain.group.Update;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -32,6 +31,10 @@ public class CreateOrUpdateTenantRequest {
     @Schema(description = "租户名称")
     private String name;
 
+    @Size(max = 4, groups = {Default.class, Update.class})
+    @Schema(description = "租户简称, 最多4个字; 为空时取租户名称前4个字")
+    private String shortName;
+
     @Schema(description = "状态, 1启用/0禁用")
     private Integer status;
 
@@ -43,14 +46,6 @@ public class CreateOrUpdateTenantRequest {
 
     @Schema(description = "授权到期时间")
     private Instant expiredAt;
-
-    @Min(value = 0, groups = {Default.class, Update.class})
-    @Schema(description = "用户数上限, 空表示不限")
-    private Integer maxUsers;
-
-    @Min(value = 0, groups = {Default.class, Update.class})
-    @Schema(description = "在线数上限, 空表示不限")
-    private Integer maxOnlineUsers;
 
     @NotBlank(groups = {Default.class, Update.class})
     @Size(max = 64, groups = {Default.class, Update.class})

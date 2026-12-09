@@ -9,6 +9,7 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 /**
  * @author inmaytide
@@ -69,5 +70,11 @@ public class CreateOrUpdateTenantOrderRequest {
 
     @Schema(description = "备注")
     private String remark;
+
+    @Schema(description = "订单授权配额, 未填写的配额沿用当前生效值")
+    private List<TenantOrderQuotaRequest> quotas;
+
+    @Schema(description = "订单授权的功能模块编码, 基础功能无需授权")
+    private List<String> modules;
 
 }

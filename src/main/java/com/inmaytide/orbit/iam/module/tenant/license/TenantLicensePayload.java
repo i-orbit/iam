@@ -18,6 +18,8 @@ public class TenantLicensePayload {
 
     private String tenantName;
 
+    private String tenantShortName;
+
     private String deploymentMode;
 
     private String edition;

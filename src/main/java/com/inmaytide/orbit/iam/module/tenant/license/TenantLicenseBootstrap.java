@@ -5,6 +5,7 @@ import com.inmaytide.orbit.iam.module.tenant.domain.DeploymentMode;
 import com.inmaytide.orbit.iam.module.tenant.domain.Tenant;
 import com.inmaytide.orbit.iam.module.tenant.repository.TenantRepository;
 import com.inmaytide.orbit.iam.module.tenant.service.TenantModuleService;
+import com.inmaytide.orbit.iam.module.tenant.support.TenantNames;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -46,6 +47,12 @@ public class TenantLicenseBootstrap implements ApplicationRunner {
             tenant.setStatus(1);
         }
         tenant.setName(StringUtils.defaultIfBlank(license.getTenantName(), license.getTenantCode()));
+        if (StringUtils.isNotBlank(license.getTenantShortName())) {
+            tenant.setShortName(TenantNames.normalizeShortName(license.getTenantShortName(),
+                    tenant.getName()));
+        } else if (created) {
+            tenant.setShortName(TenantNames.deriveShortName(tenant.getName()));
+        }
         tenant.setDeploymentMode(StringUtils.defaultIfBlank(license.getDeploymentMode(),
                 DeploymentMode.PRIVATE.name()));
         tenant.setEdition(license.getEdition());

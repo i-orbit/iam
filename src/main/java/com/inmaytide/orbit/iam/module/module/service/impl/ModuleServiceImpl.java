@@ -19,7 +19,9 @@ import com.inmaytide.orbit.iam.module.menu.repository.MenuRepository;
 import com.inmaytide.orbit.iam.module.menu.repository.StandardMenuRepository;
 import com.inmaytide.orbit.iam.module.menu.service.StandardMenuService;
 import com.inmaytide.orbit.iam.module.tenant.domain.TenantModule;
+import com.inmaytide.orbit.iam.module.tenant.domain.TenantOrderModule;
 import com.inmaytide.orbit.iam.module.tenant.repository.TenantModuleRepository;
+import com.inmaytide.orbit.iam.module.tenant.repository.TenantOrderModuleRepository;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
@@ -44,6 +46,8 @@ public class ModuleServiceImpl implements ModuleService {
     private final StandardMenuRepository standardMenuRepository;
 
     private final TenantModuleRepository tenantModuleRepository;
+
+    private final TenantOrderModuleRepository tenantOrderModuleRepository;
 
     private final StandardMenuService standardMenuService;
 
@@ -130,9 +134,11 @@ public class ModuleServiceImpl implements ModuleService {
                 .eq(StandardMenu::getModuleCode, module.getCode()));
         long tenantCount = tenantModuleRepository.selectCount(Wrappers.<TenantModule>lambdaQuery()
                 .eq(TenantModule::getModuleCode, module.getCode()));
-        if (menuCount > 0 || standardMenuCount > 0 || tenantCount > 0) {
+        long orderCount = tenantOrderModuleRepository.selectCount(Wrappers.<TenantOrderModule>lambdaQuery()
+                .eq(TenantOrderModule::getModuleCode, module.getCode()));
+        if (menuCount > 0 || standardMenuCount > 0 || tenantCount > 0 || orderCount > 0) {
             throw new ProblemDetailsException(ErrorCode.MODULE_IN_USE,
-                    "功能模块[%s]仍被菜单或租户使用，无法删除".formatted(module.getCode()));
+                    "功能模块[%s]仍被菜单、租户或订单使用，无法删除".formatted(module.getCode()));
         }
         repository.deleteById(id);
         return AffectedResult.of(1);

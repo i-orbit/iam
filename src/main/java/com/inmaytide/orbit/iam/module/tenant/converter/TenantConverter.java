@@ -14,8 +14,10 @@ import org.mapstruct.Mapping;
 @Mapper(componentModel = "spring")
 public interface TenantConverter {
 
+    @Mapping(target = "quotas", ignore = true)
     TenantVO toVO(Tenant tenant);
 
+    @Mapping(target = "quotas", ignore = true)
     @Mapping(target = "administratorUsername", ignore = true)
     @Mapping(target = "administratorInitialPassword", ignore = true)
     CreatedTenantVO toCreatedVO(Tenant tenant);

@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.time.Instant;
+import java.util.List;
 
 /**
  * @author inmaytide
@@ -22,6 +23,9 @@ public class TenantVO {
     @Schema(description = "租户名称")
     private String name;
 
+    @Schema(description = "租户简称")
+    private String shortName;
+
     @Schema(description = "状态, 1启用/0禁用")
     private Integer status;
 
@@ -39,6 +43,9 @@ public class TenantVO {
 
     @Schema(description = "在线数上限")
     private Integer maxOnlineUsers;
+
+    @Schema(description = "由租户订单生效的配额")
+    private List<TenantQuotaVO> quotas;
 
     @Schema(description = "联系人")
     private String contactName;

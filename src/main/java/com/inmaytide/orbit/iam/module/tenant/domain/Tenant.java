@@ -20,6 +20,8 @@ public class Tenant extends TombstoneEntity {
 
     private String name;
 
+    private String shortName;
+
     private Integer status;
 
     private String deploymentMode;

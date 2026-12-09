@@ -9,9 +9,9 @@ import com.inmaytide.orbit.framework.security.SecurityUtils;
 import com.inmaytide.orbit.iam.constants.ErrorCode;
 import com.inmaytide.orbit.iam.module.tenant.domain.CreateOrUpdateTenantRequest;
 import com.inmaytide.orbit.iam.module.tenant.domain.CreatedTenantVO;
+import com.inmaytide.orbit.iam.module.tenant.domain.TenantQuotaDefinitionVO;
 import com.inmaytide.orbit.iam.module.tenant.domain.TenantQuery;
 import com.inmaytide.orbit.iam.module.tenant.domain.TenantVO;
-import com.inmaytide.orbit.iam.module.tenant.domain.UpdateTenantModulesRequest;
 import com.inmaytide.orbit.iam.module.tenant.domain.UpdateTenantStatusRequest;
 import com.inmaytide.orbit.iam.module.tenant.service.TenantModuleService;
 import com.inmaytide.orbit.iam.module.tenant.service.TenantService;
@@ -55,6 +55,12 @@ public class TenantController {
     @Operation(summary = "查询当前登录用户所属租户")
     public TenantVO current() {
         return service.getCurrentTenant().orElse(null);
+    }
+
+    @GetMapping("quotas")
+    @Operation(summary = "查询租户配额定义")
+    public List<TenantQuotaDefinitionVO> quotaDefinitions() {
+        return service.quotaDefinitions();
     }
 
     @GetMapping("{id}")
@@ -104,16 +110,6 @@ public class TenantController {
     @OperationLog(operationType = OperationType.QUERY, resourceType = TenantService.RESOURCE_TYPE)
     @PreAuthorize(PLATFORM_OPERATOR_PERMISSION)
     public List<String> modules(@PathVariable String id) {
-        return tenantModuleService.listEnabled(id);
-    }
-
-    @PutMapping("{id}/modules")
-    @Operation(summary = "设置租户已开通模块")
-    @OperationLog(operationType = OperationType.UPDATE, resourceType = TenantService.RESOURCE_TYPE)
-    @PreAuthorize(PLATFORM_OPERATOR_PERMISSION)
-    public List<String> updateModules(@PathVariable String id,
-                                      @RequestBody @Validated UpdateTenantModulesRequest request) {
-        tenantModuleService.replaceModules(id, request.getModules());
         return tenantModuleService.listEnabled(id);
     }
 

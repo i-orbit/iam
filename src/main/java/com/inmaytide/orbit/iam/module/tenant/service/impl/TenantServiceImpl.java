@@ -14,11 +14,15 @@ import com.inmaytide.orbit.iam.module.tenant.domain.CreatedTenantVO;
 import com.inmaytide.orbit.iam.module.tenant.domain.DeploymentMode;
 import com.inmaytide.orbit.iam.module.tenant.domain.Tenant;
 import com.inmaytide.orbit.iam.module.tenant.domain.TenantQuery;
+import com.inmaytide.orbit.iam.module.tenant.domain.TenantQuotaDefinitionVO;
+import com.inmaytide.orbit.iam.module.tenant.domain.TenantQuotaVO;
 import com.inmaytide.orbit.iam.module.tenant.domain.TenantVO;
 import com.inmaytide.orbit.iam.module.tenant.repository.TenantRepository;
 import com.inmaytide.orbit.iam.module.tenant.service.TenantAdministratorProvisioner;
+import com.inmaytide.orbit.iam.module.tenant.service.TenantEntitlementService;
 import com.inmaytide.orbit.iam.module.tenant.service.TenantModuleService;
 import com.inmaytide.orbit.iam.module.tenant.service.TenantService;
+import com.inmaytide.orbit.iam.module.tenant.support.TenantNames;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.DuplicateKeyException;
@@ -26,6 +30,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -44,6 +50,8 @@ public class TenantServiceImpl implements TenantService {
 
     private final TenantAdministratorProvisioner administratorProvisioner;
 
+    private final TenantEntitlementService entitlementService;
+
     @Override
     public PageResult<TenantVO> pagination(TenantQuery query) {
         LambdaQueryWrapper<Tenant> wrapper = Wrappers.lambdaQuery(Tenant.class)
@@ -52,19 +60,28 @@ public class TenantServiceImpl implements TenantService {
                         Tenant::getDeploymentMode, query.getDeploymentMode())
                 .and(StringUtils.isNotBlank(query.getKeywords()), w -> w
                         .like(Tenant::getCode, query.getKeywords())
-                        .or().like(Tenant::getName, query.getKeywords()))
+                        .or().like(Tenant::getName, query.getKeywords())
+                        .or().like(Tenant::getShortName, query.getKeywords()))
                 .orderByAsc(Tenant::getCode);
         PageDTO<Tenant> page = repository.selectPage(
                 new PageDTO<>(query.getPageNumber(), query.getPageSize()), wrapper);
+        List<TenantVO> elements = page.getRecords().stream().map(converter::toVO).toList();
+        applyQuotas(elements, page.getRecords());
         return PageResult.<TenantVO>withQuery(query)
                 .total(page.getTotal())
-                .elements(page.getRecords().stream().map(converter::toVO).toList())
+                .elements(elements)
                 .build();
     }
 
     @Override
     public Optional<TenantVO> get(String id) {
-        return Optional.ofNullable(repository.selectById(id)).map(converter::toVO);
+        Tenant tenant = repository.selectById(id);
+        if (tenant == null) {
+            return Optional.empty();
+        }
+        TenantVO vo = converter.toVO(tenant);
+        applyQuotas(List.of(vo), List.of(tenant));
+        return Optional.of(vo);
     }
 
     @Override
@@ -75,6 +92,7 @@ public class TenantServiceImpl implements TenantService {
         tenant.setId(null);
         tenant.setCode(request.getCode().trim());
         tenant.setName(request.getName().trim());
+        tenant.setShortName(TenantNames.normalizeShortName(request.getShortName(), tenant.getName()));
         tenant.setContactName(request.getContactName().trim());
         tenant.setContactPhone(request.getContactPhone().trim());
         tenant.setContactEmail(request.getContactEmail().trim());
@@ -92,6 +110,7 @@ public class TenantServiceImpl implements TenantService {
         String initialPassword = administratorProvisioner.create(tenant);
         tenantModuleService.ensureBasicMenus(tenant.getId());
         CreatedTenantVO result = converter.toCreatedVO(tenant);
+        result.setQuotas(List.of());
         result.setAdministratorUsername(tenant.getContactPhone());
         result.setAdministratorInitialPassword(initialPassword);
         return result;
@@ -109,6 +128,9 @@ public class TenantServiceImpl implements TenantService {
         Tenant tenant = converter.toEntity(request);
         tenant.setCode(request.getCode().trim());
         tenant.setName(request.getName().trim());
+        tenant.setShortName(request.getShortName() == null
+                ? existing.getShortName()
+                : TenantNames.normalizeShortName(request.getShortName(), tenant.getName()));
         tenant.setContactName(request.getContactName().trim());
         tenant.setContactPhone(request.getContactPhone().trim());
         tenant.setContactEmail(request.getContactEmail().trim());
@@ -120,7 +142,7 @@ public class TenantServiceImpl implements TenantService {
         } catch (DuplicateKeyException e) {
             throw new IllegalArgumentException("租户编码已存在: " + tenant.getCode());
         }
-        return converter.toVO(repository.selectById(tenant.getId()));
+        return get(tenant.getId()).orElseThrow();
     }
 
     @Override
@@ -137,12 +159,47 @@ public class TenantServiceImpl implements TenantService {
         if (repository.updateById(existing) == 0) {
             throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "租户信息已被修改, 请刷新后重试");
         }
-        return converter.toVO(repository.selectById(id));
+        return get(id).orElseThrow();
     }
 
     @Override
     public Optional<TenantVO> getCurrentTenant() {
         return SecurityUtils.getCurrentTenantId().flatMap(this::get);
+    }
+
+    @Override
+    public List<TenantQuotaDefinitionVO> quotaDefinitions() {
+        return entitlementService.listQuotaDefinitions();
+    }
+
+    private void applyQuotas(List<TenantVO> elements, List<Tenant> tenants) {
+        Map<String, List<TenantQuotaVO>> quotas = entitlementService.resolveQuotas(tenants);
+        for (TenantVO element : elements) {
+            List<TenantQuotaVO> values = quotas.get(element.getId());
+            if (values == null) {
+                continue;
+            }
+            element.setQuotas(values);
+            if (hasQuota(values, TenantEntitlementService.QUOTA_MAX_USERS)) {
+                element.setMaxUsers(toInteger(TenantEntitlementService.findQuotaValue(values,
+                        TenantEntitlementService.QUOTA_MAX_USERS)));
+            }
+            if (hasQuota(values, TenantEntitlementService.QUOTA_MAX_ONLINE_USERS)) {
+                element.setMaxOnlineUsers(toInteger(TenantEntitlementService.findQuotaValue(values,
+                        TenantEntitlementService.QUOTA_MAX_ONLINE_USERS)));
+            }
+        }
+    }
+
+    private static boolean hasQuota(List<TenantQuotaVO> quotas, String code) {
+        return quotas.stream().anyMatch(quota -> code.equals(quota.getCode()));
+    }
+
+    private static Integer toInteger(Long value) {
+        if (value == null) {
+            return null;
+        }
+        return value > Integer.MAX_VALUE ? Integer.MAX_VALUE : value.intValue();
     }
 
     private void validate(CreateOrUpdateTenantRequest request, String excludeId) {
@@ -169,11 +226,8 @@ public class TenantServiceImpl implements TenantService {
         if (request.getStatus() != null && request.getStatus() != 0 && request.getStatus() != 1) {
             throw new IllegalArgumentException("租户状态只能为 0 或 1");
         }
-        if (request.getMaxUsers() != null && request.getMaxUsers() < 0) {
-            throw new IllegalArgumentException("用户数上限不能为负数");
-        }
-        if (request.getMaxOnlineUsers() != null && request.getMaxOnlineUsers() < 0) {
-            throw new IllegalArgumentException("在线数上限不能为负数");
+        if (TenantNames.isTooLong(request.getShortName())) {
+            throw new IllegalArgumentException("租户简称最多4个字");
         }
     }
 

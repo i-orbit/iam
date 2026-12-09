@@ -5,6 +5,7 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 /**
  * @author inmaytide
@@ -61,6 +62,12 @@ public class TenantOrderVO {
 
     @Schema(description = "备注")
     private String remark;
+
+    @Schema(description = "订单授权配额")
+    private List<TenantQuotaVO> quotas;
+
+    @Schema(description = "订单授权的功能模块编码")
+    private List<String> modules;
 
     @Schema(description = "创建时间")
     private Instant createdAt;
