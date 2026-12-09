@@ -7,31 +7,12 @@
 
     <changeSet id="seed-shared-tenant-administrator-role" author="inmaytide">
         <insert tableName="t_role">
-            <column name="id" value="00000000000000000000000000000001"/>
+            <column name="id" value="019b019e7c407a3e9b62c4f817d05ea1"/>
             <column name="code" value="TENANT_ADMIN"/>
             <column name="name" value="租户管理员"/>
             <column name="status" valueNumeric="1"/>
             <column name="show_order" valueNumeric="0"/>
         </insert>
-    </changeSet>
-
-    <changeSet id="move-tenant-administrators-to-shared-role" author="inmaytide">
-        <sql>
-            INSERT INTO t_user_role (user_id, role_id)
-            SELECT DISTINCT u.id, '00000000000000000000000000000001'
-            FROM t_user_role ur
-            JOIN t_role r ON r.id = ur.role_id AND r.deleted = 0 AND r.status = 1
-            JOIN t_user u ON u.id = ur.user_id AND u.tenant_id = r.tenant_id AND u.deleted = 0
-            LEFT JOIN t_user_role assigned ON assigned.user_id = u.id
-                AND assigned.role_id = '00000000000000000000000000000001'
-            WHERE r.code IN ('TENANT_ADMIN', 'ROLE_TENANT_ADMIN') AND assigned.user_id IS NULL
-        </sql>
-        <!-- Retain local role grants under an ordinary role code. -->
-        <update tableName="t_role">
-            <column name="code" value="TENANT_ADMIN_LEGACY"/>
-            <column name="name" value="原租户管理员授权"/>
-            <where>tenant_id IS NOT NULL AND code IN ('TENANT_ADMIN', 'ROLE_TENANT_ADMIN') AND deleted = 0</where>
-        </update>
     </changeSet>
 
 </databaseChangeLog>

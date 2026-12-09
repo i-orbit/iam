@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import com.inmaytide.orbit.framework.core.domain.TombstoneEntity;
 import com.inmaytide.orbit.framework.security.SecurityUtils;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 /**
  * @author inmaytide
@@ -11,9 +12,10 @@ import lombok.Data;
  */
 @Data
 @TableName("t_role")
+@EqualsAndHashCode(callSuper = true)
 public class Role extends TombstoneEntity {
 
-    public static final String TENANT_ADMIN_ID = "00000000000000000000000000000001";
+    public static final String TENANT_ADMIN_ID = "019b019e7c407a3e9b62c4f817d05ea1";
 
     public boolean isSharedTenantAdministrator() {
         return getTenantId() == null && SecurityUtils.ROLE_TENANT_ADMIN.equals(getCode());
