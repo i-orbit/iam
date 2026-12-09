@@ -4,7 +4,6 @@ import com.inmaytide.orbit.framework.core.enums.EnableStatus;
 import com.inmaytide.orbit.framework.core.enums.UserStatus;
 import com.inmaytide.orbit.framework.core.exception.CommonErrorCode;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
-import com.inmaytide.orbit.framework.security.SecurityUtils;
 import com.inmaytide.orbit.iam.module.role.domain.Role;
 import com.inmaytide.orbit.iam.module.role.repository.RoleRepository;
 import com.inmaytide.orbit.iam.module.tenant.domain.Tenant;
@@ -46,13 +45,11 @@ public class TenantAdministratorProvisioner {
         user.setStatus(UserStatus.NORMAL.getValue());
         users.insert(user);
 
-        Role role = new Role();
-        role.setTenantId(tenant.getId());
-        role.setCode(SecurityUtils.ROLE_TENANT_ADMIN);
-        role.setName("租户管理员");
-        role.setStatus(EnableStatus.ENABLED.getValue());
-        role.setShowOrder(0);
-        roles.insert(role);
+        Role role = roles.selectById(Role.TENANT_ADMIN_ID);
+        if (role == null || !role.isSharedTenantAdministrator()
+                || !EnableStatus.ENABLED.getValue().equals(role.getStatus())) {
+            throw new ProblemDetailsException(CommonErrorCode.NOT_FOUND, "系统租户管理员角色未初始化或已停用");
+        }
 
         users.insertRole(user.getId(), role.getId());
         return initialPassword;

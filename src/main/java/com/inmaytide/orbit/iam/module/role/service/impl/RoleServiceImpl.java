@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.PageDTO;
 import com.inmaytide.orbit.framework.core.domain.dto.PageResult;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
+import com.inmaytide.orbit.framework.security.SecurityUtils;
 import com.inmaytide.orbit.iam.constants.ErrorCode;
 import com.inmaytide.orbit.iam.module.menu.domain.Menu;
 import com.inmaytide.orbit.iam.module.menu.domain.MenuType;
@@ -60,7 +61,11 @@ public class RoleServiceImpl implements RoleService {
                             .or().like(Role::getDescription, query.getKeywords());
                 })
                 .orderByAsc(Role::getShowOrder);
-        TenantScope.applyTenantFilter(wrapper, Role::getTenantId, query.getTenantId());
+        String tenantId = TenantScope.isPlatformOperator() ? query.getTenantId() : TenantScope.requireCurrentTenantId();
+        if (StringUtils.isNotBlank(tenantId)) {
+            wrapper.and(scope -> scope.eq(Role::getTenantId, tenantId)
+                    .or(shared -> shared.isNull(Role::getTenantId).eq(Role::getCode, SecurityUtils.ROLE_TENANT_ADMIN)));
+        }
         PageDTO<Role> pi = roleRepository.selectPage(new PageDTO<>(query.getPageNumber(), query.getPageSize()), wrapper);
         return PageResult.<RoleVO>withQuery(query)
                 .total(pi.getTotal())
@@ -73,6 +78,9 @@ public class RoleServiceImpl implements RoleService {
         Role role = roleRepository.selectById(id);
         if (role == null) {
             return Optional.empty();
+        }
+        if (role.isSharedTenantAdministrator()) {
+            return Optional.of(converter.toVO(role));
         }
         TenantScope.checkOwnership(role.getTenantId());
         RoleVO vo = converter.toVO(role);
@@ -124,6 +132,9 @@ public class RoleServiceImpl implements RoleService {
         if (role == null) {
             throw new ProblemDetailsException(ErrorCode.ROLE_NOT_FOUND,
                     "未找到ID为[%s]的角色信息".formatted(roleId));
+        }
+        if (role.isSharedTenantAdministrator()) {
+            throw new AccessDeniedException("系统租户管理员角色的菜单由租户范围决定");
         }
         TenantScope.checkOwnership(role.getTenantId());
         return role;

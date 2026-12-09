@@ -32,7 +32,8 @@ public interface UserRepository extends BaseMapper<User> {
             from t_user_role ur
             join t_role r on r.id = ur.role_id and r.deleted = 0 and r.status = 1
             join t_user u on u.id = ur.user_id and u.deleted = 0 and u.status in (0, 1, 2, 3)
-                and u.tenant_id = r.tenant_id
+                and (u.tenant_id = r.tenant_id
+                    or (u.tenant_id is not null and r.tenant_id is null and r.code = 'TENANT_ADMIN'))
             """;
 
     @Select("select distinct r.code " + ACTIVE_USER_ROLES + """
@@ -46,7 +47,7 @@ public interface UserRepository extends BaseMapper<User> {
             join t_role_permission rp on rp.role_id = r.id
             join t_permission p on p.id = rp.permission_id and p.deleted = 0 and p.status = 1
             where u.id = #{userId} and u.tenant_id = #{tenantId}
-                and p.code is not null and p.code <> ''
+                and r.tenant_id = u.tenant_id and p.code is not null and p.code <> ''
             order by p.code
             """)
     List<String> findPermissionCodes(@Param("userId") String userId, @Param("tenantId") String tenantId);

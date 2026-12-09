@@ -75,7 +75,9 @@ public class RoleDataPermissionServiceImpl implements RoleDataPermissionService 
     public EffectiveScope current() {
         String tenantId = TenantScope.requireCurrentTenantId();
         String userId = SecurityUtils.getCurrentAuthenticatedUserId().orElseThrow(() -> new ProblemDetailsException(SecurityErrorCode.AUTHENTICATION_REQUIRED));
-        return new EffectiveScope(tenantId, effectiveDataPermissions(userId, tenantId));
+        boolean tenantAdministrator = grants.isSharedTenantAdministrator(userId, tenantId);
+        return new EffectiveScope(tenantId, tenantAdministrator ? List.of() : effectiveDataPermissions(userId, tenantId),
+                tenantAdministrator);
     }
 
     @Override
@@ -97,6 +99,9 @@ public class RoleDataPermissionServiceImpl implements RoleDataPermissionService 
         Role role = roles.selectOne(wrapper);
         if (role == null) {
             throw new ProblemDetailsException(ErrorCode.ROLE_NOT_FOUND);
+        }
+        if (role.isSharedTenantAdministrator()) {
+            throw new AccessDeniedException("系统租户管理员角色的数据权限由租户范围决定");
         }
         return role;
     }

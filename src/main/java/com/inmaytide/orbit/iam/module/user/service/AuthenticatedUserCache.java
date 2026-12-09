@@ -21,7 +21,7 @@ import java.util.function.Supplier;
 @Slf4j
 public class AuthenticatedUserCache {
 
-    private static final String PREFIX = "orbit:authenticated-user:v1:";
+    private static final String PREFIX = "orbit:authenticated-user:v2:";
 
     private static final Duration TTL = Duration.ofDays(3);
 

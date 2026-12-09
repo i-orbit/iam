@@ -12,6 +12,18 @@ public interface RoleDataPermissionRepository {
     }
 
     @Select("""
+            SELECT EXISTS (
+                SELECT 1
+                FROM t_user_role ur
+                JOIN t_user u ON u.id = ur.user_id AND u.deleted = 0 AND u.status IN (0, 1, 2, 3)
+                JOIN t_role r ON r.id = ur.role_id AND r.deleted = 0 AND r.status = 1
+                WHERE u.id = #{userId} AND u.tenant_id = #{tenantId}
+                  AND r.tenant_id IS NULL AND r.code = 'TENANT_ADMIN'
+            )
+            """)
+    boolean isSharedTenantAdministrator(@Param("userId") String userId, @Param("tenantId") String tenantId);
+
+    @Select("""
             select role_id as roleId, 'ORGANIZATION' as dimension, organization_id as targetId
             from t_role_organization where role_id = #{roleId}
             union all

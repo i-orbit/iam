@@ -14,7 +14,7 @@ public interface RoleDataPermissionService {
     record Options(List<EntityReference> organizations, List<EntityReference> areas) {
     }
 
-    record EffectiveScope(String tenantId, List<RoleDataPermissions> roles) {
+    record EffectiveScope(String tenantId, List<RoleDataPermissions> roles, boolean tenantAdministrator) {
     }
 
     RoleDataPermissions get(String roleId);
