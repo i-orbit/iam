@@ -2,6 +2,7 @@ package com.inmaytide.orbit.iam.module.tenant.service;
 
 import com.inmaytide.orbit.framework.core.domain.dto.PageResult;
 import com.inmaytide.orbit.iam.module.tenant.domain.CreateOrUpdateTenantRequest;
+import com.inmaytide.orbit.iam.module.tenant.domain.CreatedTenantVO;
 import com.inmaytide.orbit.iam.module.tenant.domain.TenantQuery;
 import com.inmaytide.orbit.iam.module.tenant.domain.TenantVO;
 
@@ -19,7 +20,7 @@ public interface TenantService {
 
     Optional<TenantVO> get(String id);
 
-    TenantVO create(CreateOrUpdateTenantRequest request);
+    CreatedTenantVO create(CreateOrUpdateTenantRequest request);
 
     TenantVO update(CreateOrUpdateTenantRequest request);
 

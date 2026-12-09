@@ -1,9 +1,11 @@
 package com.inmaytide.orbit.iam.module.tenant.converter;
 
 import com.inmaytide.orbit.iam.module.tenant.domain.CreateOrUpdateTenantRequest;
+import com.inmaytide.orbit.iam.module.tenant.domain.CreatedTenantVO;
 import com.inmaytide.orbit.iam.module.tenant.domain.Tenant;
 import com.inmaytide.orbit.iam.module.tenant.domain.TenantVO;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
 /**
  * @author inmaytide
@@ -13,6 +15,10 @@ import org.mapstruct.Mapper;
 public interface TenantConverter {
 
     TenantVO toVO(Tenant tenant);
+
+    @Mapping(target = "administratorUsername", ignore = true)
+    @Mapping(target = "administratorInitialPassword", ignore = true)
+    CreatedTenantVO toCreatedVO(Tenant tenant);
 
     Tenant toEntity(CreateOrUpdateTenantRequest request);
 

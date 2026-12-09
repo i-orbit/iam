@@ -8,6 +8,7 @@ import com.inmaytide.orbit.framework.log.annotation.OperationLog;
 import com.inmaytide.orbit.framework.security.SecurityUtils;
 import com.inmaytide.orbit.iam.constants.ErrorCode;
 import com.inmaytide.orbit.iam.module.tenant.domain.CreateOrUpdateTenantRequest;
+import com.inmaytide.orbit.iam.module.tenant.domain.CreatedTenantVO;
 import com.inmaytide.orbit.iam.module.tenant.domain.TenantQuery;
 import com.inmaytide.orbit.iam.module.tenant.domain.TenantVO;
 import com.inmaytide.orbit.iam.module.tenant.domain.UpdateTenantModulesRequest;
@@ -18,6 +19,8 @@ import com.inmaytide.orbit.iam.module.tenant.support.TenantScope;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -69,8 +72,8 @@ public class TenantController {
     @Operation(summary = "创建租户")
     @OperationLog(operationType = OperationType.CREATE, resourceType = TenantService.RESOURCE_TYPE)
     @PreAuthorize(PLATFORM_OPERATOR_PERMISSION)
-    public TenantVO create(@RequestBody @Validated CreateOrUpdateTenantRequest request) {
-        return service.create(request);
+    public ResponseEntity<CreatedTenantVO> create(@RequestBody @Validated CreateOrUpdateTenantRequest request) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.create(request));
     }
 
     @PutMapping

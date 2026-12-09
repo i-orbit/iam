@@ -10,17 +10,20 @@ import com.inmaytide.orbit.framework.security.SecurityUtils;
 import com.inmaytide.orbit.iam.constants.ErrorCode;
 import com.inmaytide.orbit.iam.module.tenant.converter.TenantConverter;
 import com.inmaytide.orbit.iam.module.tenant.domain.CreateOrUpdateTenantRequest;
+import com.inmaytide.orbit.iam.module.tenant.domain.CreatedTenantVO;
 import com.inmaytide.orbit.iam.module.tenant.domain.DeploymentMode;
 import com.inmaytide.orbit.iam.module.tenant.domain.Tenant;
 import com.inmaytide.orbit.iam.module.tenant.domain.TenantQuery;
 import com.inmaytide.orbit.iam.module.tenant.domain.TenantVO;
 import com.inmaytide.orbit.iam.module.tenant.repository.TenantRepository;
+import com.inmaytide.orbit.iam.module.tenant.service.TenantAdministratorProvisioner;
 import com.inmaytide.orbit.iam.module.tenant.service.TenantModuleService;
 import com.inmaytide.orbit.iam.module.tenant.service.TenantService;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
@@ -38,6 +41,8 @@ public class TenantServiceImpl implements TenantService {
     private final TenantConverter converter;
 
     private final TenantModuleService tenantModuleService;
+
+    private final TenantAdministratorProvisioner administratorProvisioner;
 
     @Override
     public PageResult<TenantVO> pagination(TenantQuery query) {
@@ -63,13 +68,16 @@ public class TenantServiceImpl implements TenantService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
-    public TenantVO create(CreateOrUpdateTenantRequest request) {
+    @Transactional(rollbackFor = Exception.class, isolation = Isolation.REPEATABLE_READ)
+    public CreatedTenantVO create(CreateOrUpdateTenantRequest request) {
         validate(request, null);
         Tenant tenant = converter.toEntity(request);
         tenant.setId(null);
         tenant.setCode(request.getCode().trim());
         tenant.setName(request.getName().trim());
+        tenant.setContactName(request.getContactName().trim());
+        tenant.setContactPhone(request.getContactPhone().trim());
+        tenant.setContactEmail(request.getContactEmail().trim());
         if (tenant.getStatus() == null) {
             tenant.setStatus(1);
         }
@@ -81,8 +89,12 @@ public class TenantServiceImpl implements TenantService {
         } catch (DuplicateKeyException e) {
             throw new IllegalArgumentException("租户编码已存在: " + tenant.getCode());
         }
+        String initialPassword = administratorProvisioner.create(tenant);
         tenantModuleService.ensureBasicMenus(tenant.getId());
-        return converter.toVO(tenant);
+        CreatedTenantVO result = converter.toCreatedVO(tenant);
+        result.setAdministratorUsername(tenant.getContactPhone());
+        result.setAdministratorInitialPassword(initialPassword);
+        return result;
     }
 
     @Override
@@ -97,6 +109,9 @@ public class TenantServiceImpl implements TenantService {
         Tenant tenant = converter.toEntity(request);
         tenant.setCode(request.getCode().trim());
         tenant.setName(request.getName().trim());
+        tenant.setContactName(request.getContactName().trim());
+        tenant.setContactPhone(request.getContactPhone().trim());
+        tenant.setContactEmail(request.getContactEmail().trim());
         tenant.setVersion(existing.getVersion());
         try {
             if (repository.updateById(tenant) == 0) {

@@ -3,6 +3,7 @@ package com.inmaytide.orbit.iam.module.user.repository;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.inmaytide.orbit.framework.core.domain.dto.EntityReference;
 import com.inmaytide.orbit.iam.module.user.domain.User;
+import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -15,6 +16,17 @@ import java.util.List;
  */
 @Mapper
 public interface UserRepository extends BaseMapper<User> {
+
+    @Select("""
+            SELECT id FROM t_user
+            WHERE username IN (#{phone}, #{email}) OR employee_number IN (#{phone}, #{email})
+                OR phone IN (#{phone}, #{email}) OR email IN (#{phone}, #{email})
+            LIMIT 1 FOR UPDATE
+            """)
+    String lockConflictingLogin(@Param("phone") String phone, @Param("email") String email);
+
+    @Insert("INSERT INTO t_user_role (user_id, role_id) VALUES (#{userId}, #{roleId})")
+    int insertRole(@Param("userId") String userId, @Param("roleId") String roleId);
 
     String ACTIVE_USER_ROLES = """
             from t_user_role ur
