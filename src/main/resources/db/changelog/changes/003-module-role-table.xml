@@ -138,20 +138,6 @@
         </createIndex>
     </changeSet>
 
-    <changeSet id="004-seed-admin-menus" author="inmaytide">
-        <preConditions onFail="MARK_RAN">
-            <sqlCheck expectedResult="0">SELECT COUNT(1) FROM `t_menu` WHERE `type` = 'ADMIN'</sqlCheck>
-        </preConditions>
-        <sql>
-            INSERT INTO `iam`.`t_menu` (`id`, `tenant_id`, `parent_id`, `type`, `code`, `name`, `path`, `component`, `icon`, `target`, `module_code`, `visible`, `status`, `show_order`, `created_by`, `created_at`, `updated_by`, `updated_at`, `version`, `deleted`, `standard_menu_id`) VALUES ('019af73b800070a18d4e6f29c3b85102', NULL, NULL, 'ADMIN', 'ADMIN_MODULE', '功能模块管理', '/system/modules', 'system/module/index', '▦', NULL, NULL, 1, 1, 100, '9999', '2026-01-01 00:00:00', '9999', '2026-01-01 00:00:00', 0, 0, NULL);
-            INSERT INTO `iam`.`t_menu` (`id`, `tenant_id`, `parent_id`, `type`, `code`, `name`, `path`, `component`, `icon`, `target`, `module_code`, `visible`, `status`, `show_order`, `created_by`, `created_at`, `updated_by`, `updated_at`, `version`, `deleted`, `standard_menu_id`) VALUES ('019af73b800171b29e5f703ad4c96213', NULL, NULL, 'ADMIN', 'ADMIN_MENU', '菜单管理', '/system/menus', 'system/menu/index', '☰', NULL, NULL, 1, 1, 200, '9999', '2026-01-01 00:00:00', '9999', '2026-01-01 00:00:00', 0, 0, NULL);
-            INSERT INTO `iam`.`t_menu` (`id`, `tenant_id`, `parent_id`, `type`, `code`, `name`, `path`, `component`, `icon`, `target`, `module_code`, `visible`, `status`, `show_order`, `created_by`, `created_at`, `updated_by`, `updated_at`, `version`, `deleted`, `standard_menu_id`) VALUES ('019af73b800272c3af60814be5da7324', NULL, NULL, 'ADMIN', 'ADMIN_MENU', '数据字典', NULL, NULL, '☰', NULL, NULL, 1, 1, 300, '9999', '2026-01-01 00:00:00', '9999', '2026-01-01 00:00:00', 0, 0, NULL);
-            INSERT INTO `iam`.`t_menu` (`id`, `tenant_id`, `parent_id`, `type`, `code`, `name`, `path`, `component`, `icon`, `target`, `module_code`, `visible`, `status`, `show_order`, `created_by`, `created_at`, `updated_by`, `updated_at`, `version`, `deleted`, `standard_menu_id`) VALUES ('019af73b800373d4b071925cf6eb8435', NULL, '019af73b800272c3af60814be5da7324', 'ADMIN', 'ADMIN_DICTIONARY_CATEGORY', '字典分类管理', '/system/dictionaries/categories', 'system/dictionary/category/index', '▤', NULL, NULL, 1, 1, 100, '9999', '2026-01-01 00:00:00', '9999', '2026-01-01 00:00:00', 0, 0, NULL);
-            INSERT INTO `iam`.`t_menu` (`id`, `tenant_id`, `parent_id`, `type`, `code`, `name`, `path`, `component`, `icon`, `target`, `module_code`, `visible`, `status`, `show_order`, `created_by`, `created_at`, `updated_by`, `updated_at`, `version`, `deleted`, `standard_menu_id`) VALUES ('019af73b800474e58182a36d07fc9546', NULL, '019af73b800272c3af60814be5da7324', 'ADMIN', 'ADMIN_DICTIONARY', '字典项管理', '/system/dictionaries', 'system/dictionary/index', '▥', NULL, NULL, 1, 1, 200, '9999', '2026-01-01 00:00:00', '9999', '2026-01-01 00:00:00', 0, 0, NULL);
-            INSERT INTO `iam`.`t_menu` (`id`, `tenant_id`, `parent_id`, `type`, `code`, `name`, `path`, `component`, `icon`, `target`, `module_code`, `visible`, `status`, `show_order`, `created_by`, `created_at`, `updated_by`, `updated_at`, `version`, `deleted`, `standard_menu_id`) VALUES ('019af73b800575f69293b47e180da657', NULL, NULL, 'ADMIN', 'ADMIN_TENANT', '租户管理', '/system/tenants', 'system/tenant/index', '◉', NULL, NULL, 1, 1, 400, '9999', '2026-01-01 00:00:00', '9999', '2026-01-01 00:00:00', 0, 0, NULL);
-        </sql>
-    </changeSet>
-
     <changeSet id="006-create-role-data-permission-tables" author="inmaytide">
         <createTable tableName="t_role_organization" remarks="角色组织数据权限">
             <column name="role_id" type="varchar(32)">

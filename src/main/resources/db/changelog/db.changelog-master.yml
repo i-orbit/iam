@@ -16,10 +16,18 @@ databaseChangeLog:
   - include:
       file: db/changelog/changes/008-default-tenant-administrator-role.xml
   - changeSet:
-      id: seed-base-modules
+      id: seed-modules
       author: inmaytide
       runOnChange: true
       changes:
         - sqlFile:
-            path: sql/base-modules.sql
+            path: sql/modules.sql
+            relativeToChangelogFile: true
+  - changeSet:
+      id: seed-menus
+      author: inmaytide
+      runOnChange: true
+      changes:
+        - sqlFile:
+            path: sql/menus.sql
             relativeToChangelogFile: true
