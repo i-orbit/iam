@@ -16,6 +16,10 @@ import java.util.List;
 @Schema(name = "用户信息VO")
 public class UserVO {
 
+    private String id;
+
+    private Boolean managed;
+
     @Schema(description = "所属租户ID")
     private String tenantId;
 

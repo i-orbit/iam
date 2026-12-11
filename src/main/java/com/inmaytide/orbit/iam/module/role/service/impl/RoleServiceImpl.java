@@ -4,6 +4,10 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.PageDTO;
 import com.inmaytide.orbit.framework.core.domain.dto.PageResult;
+import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
+import com.inmaytide.orbit.framework.core.exception.CommonErrorCode;
+import com.inmaytide.orbit.iam.module.role.domain.SaveRoleRequest;
+import java.util.Locale;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
 import com.inmaytide.orbit.framework.security.SecurityUtils;
 import com.inmaytide.orbit.iam.constants.ErrorCode;
@@ -26,6 +30,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
 
 import java.util.List;
 import java.util.Objects;
@@ -60,7 +65,7 @@ public class RoleServiceImpl implements RoleService {
                             .or().like(Role::getCode, query.getKeywords())
                             .or().like(Role::getDescription, query.getKeywords());
                 })
-                .orderByAsc(Role::getShowOrder);
+                .orderByAsc(Role::getShowOrder, Role::getId);
         String tenantId = TenantScope.isPlatformOperator() ? query.getTenantId() : TenantScope.requireCurrentTenantId();
         if (StringUtils.isNotBlank(tenantId)) {
             wrapper.and(scope -> scope.eq(Role::getTenantId, tenantId)
@@ -87,6 +92,58 @@ public class RoleServiceImpl implements RoleService {
         vo.setMenuIds(findMenuIds(id));
         vo.setDataPermissions(dataPermissionService.get(id));
         return Optional.of(vo);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class, isolation = Isolation.SERIALIZABLE)
+    public RoleVO save(String id, SaveRoleRequest request) {
+        String tenantId = TenantScope.requireCurrentTenantId();
+        Role role = id == null ? new Role() : lockManagedRole(id, tenantId);
+        String code = request.code().toUpperCase(Locale.ROOT);
+        if (Role.isReservedCode(code)) {
+            throw new AccessDeniedException("不能使用系统保留的角色编码");
+        }
+        if (roleRepository.exists(Wrappers.<Role>lambdaQuery().eq(Role::getTenantId, tenantId)
+                .eq(Role::getCode, code).ne(id != null, Role::getId, id))) {
+            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "角色编码已存在");
+        }
+        role.setTenantId(tenantId);
+        role.setCode(code);
+        role.setName(request.name().trim());
+        role.setDescription(Objects.toString(request.description(), "").trim());
+        role.setStatus(request.status());
+        role.setShowOrder(request.showOrder());
+        int affected = id == null ? roleRepository.insert(role) : roleRepository.updateById(role);
+        if (affected != 1) {
+            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "角色信息已变更，请重试");
+        }
+        authenticatedUserCache.invalidateTenantAfterCommit(tenantId);
+        return converter.toVO(role);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public AffectedResult delete(String id) {
+        String tenantId = TenantScope.requireCurrentTenantId();
+        Role role = lockManagedRole(id, tenantId);
+        if (roleRepository.countAssignedUsers(id) > 0) {
+            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "请先解除用户与该角色的关联");
+        }
+        if (roleRepository.deleteById(role) != 1) {
+            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "角色信息已变更，请重试");
+        }
+        authenticatedUserCache.invalidateTenantAfterCommit(tenantId);
+        return AffectedResult.of(1);
+    }
+
+    /** Locks a mutable role for the given tenant and rejects shared roles. */
+    private Role lockManagedRole(String id, String tenantId) {
+        Role role = roleRepository.selectOne(Wrappers.<Role>lambdaQuery()
+                .eq(Role::getId, id).eq(Role::getTenantId, tenantId).last("FOR UPDATE"));
+        if (role == null) {
+            throw new ProblemDetailsException(ErrorCode.ROLE_NOT_FOUND, "未找到可管理的角色");
+        }
+        return role;
     }
 
     @Override

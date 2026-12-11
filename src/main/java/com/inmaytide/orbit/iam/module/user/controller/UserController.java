@@ -16,7 +16,9 @@ import com.inmaytide.orbit.iam.module.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
+
+import java.util.List;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -41,33 +43,38 @@ public class UserController {
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('TENANT_ADMIN')")
     @Operation(summary = "分页查询用户信息列表")
     public PageResult<UserVO> list(@ModelAttribute UserQuery query) {
-        return null;
+        return userService.pagination(query);
     }
 
+    @PreAuthorize("hasRole('TENANT_ADMIN')")
     @DeleteMapping("{id}")
     @Operation(summary = "删除指定用户信息")
-    public AffectedResult deleteById(@RequestParam String id) {
-        return null;
+    public AffectedResult deleteById(@PathVariable String id) {
+        return userService.delete(List.of(id));
     }
 
+    @PreAuthorize("hasRole('TENANT_ADMIN')")
     @DeleteMapping
     @Operation(summary = "批量删除指定用户信息")
     public AffectedResult deleteByIds(@RequestBody BatchIdsRequest request) {
-        return null;
+        return userService.delete(request.getIds());
     }
 
+    @PreAuthorize("hasRole('TENANT_ADMIN')")
     @PostMapping
     @Operation(summary = "创建用户信息")
     public UserVO create(@RequestBody @Validated CreateOrUpdateUserRequest request) {
-        return null;
+        return userService.create(request);
     }
 
+    @PreAuthorize("hasRole('TENANT_ADMIN')")
     @PutMapping
     @Operation(summary = "修改用户信息")
-    public UserVO update(@RequestBody @Validated(Update.class) CreateOrUpdateUserRequest request) {
-        return null;
+    public UserVO update(@RequestBody @Validated({jakarta.validation.groups.Default.class, Update.class}) CreateOrUpdateUserRequest request) {
+        return userService.update(request);
     }
 
     @GetMapping("/names")

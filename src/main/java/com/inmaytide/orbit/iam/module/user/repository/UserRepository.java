@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.inmaytide.orbit.framework.core.domain.dto.EntityReference;
 import com.inmaytide.orbit.iam.module.user.domain.User;
 import org.apache.ibatis.annotations.Insert;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -19,14 +20,36 @@ public interface UserRepository extends BaseMapper<User> {
 
     @Select("""
             SELECT id FROM t_user
-            WHERE username IN (#{phone}, #{email}) OR employee_number IN (#{phone}, #{email})
-                OR phone IN (#{phone}, #{email}) OR email IN (#{phone}, #{email})
+            WHERE deleted = 0 AND (username IN (#{phone}, #{email}) OR employee_number IN (#{phone}, #{email})
+                OR phone IN (#{phone}, #{email}) OR email IN (#{phone}, #{email}))
             LIMIT 1 FOR UPDATE
             """)
     String lockConflictingLogin(@Param("phone") String phone, @Param("email") String email);
 
     @Insert("INSERT INTO t_user_role (user_id, role_id) VALUES (#{userId}, #{roleId})")
     int insertRole(@Param("userId") String userId, @Param("roleId") String roleId);
+
+    /** Returns roles currently assigned to the supplied user in the supplied tenant. */
+    @Select("""
+            select r.id, r.name from t_user_role ur
+            join t_role r on r.id = ur.role_id and r.deleted = 0
+            where ur.user_id = #{userId} and (r.tenant_id = #{tenantId}
+                or (r.tenant_id is null and r.code = 'TENANT_ADMIN'))
+            order by r.name, r.id
+            """)
+    List<EntityReference> findRoles(@Param("userId") String userId, @Param("tenantId") String tenantId);
+
+    /** Deletes the supplied user's role links and returns the affected count. */
+    @Delete("delete from t_user_role where user_id = #{userId}")
+    int deleteRoles(@Param("userId") String userId);
+
+    /** Counts active groups led by the supplied user. */
+    @Select("select count(*) from t_user_group where leader_id = #{userId} and deleted = 0")
+    long countLedUserGroups(@Param("userId") String userId);
+
+    /** Removes group memberships for the supplied user and returns the affected count. */
+    @Delete("delete from t_user_group_member where user_id = #{userId}")
+    int deleteGroupMemberships(@Param("userId") String userId);
 
     String ACTIVE_USER_ROLES = """
             from t_user_role ur

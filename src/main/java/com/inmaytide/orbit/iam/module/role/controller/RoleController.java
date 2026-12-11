@@ -16,6 +16,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import jakarta.validation.Valid;
+import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
+import com.inmaytide.orbit.iam.module.role.domain.SaveRoleRequest;
 
 /**
  * @author inmaytide
@@ -45,6 +48,27 @@ public class RoleController {
                         ErrorCode.ROLE_NOT_FOUND,
                         "未找到ID为[%s]的角色信息".formatted(id)));
 
+    }
+
+    /** Creates a tenant role from the submitted fields and returns its representation. */
+    @PostMapping
+    @PreAuthorize("hasRole('TENANT_ADMIN')")
+    public RoleVO create(@RequestBody @Valid SaveRoleRequest request) {
+        return service.save(null, request);
+    }
+
+    /** Updates the specified tenant role and returns its representation. */
+    @PutMapping("{id}")
+    @PreAuthorize("hasRole('TENANT_ADMIN')")
+    public RoleVO update(@PathVariable String id, @RequestBody @Valid SaveRoleRequest request) {
+        return service.save(id, request);
+    }
+
+    /** Removes the specified tenant role and returns the affected count. */
+    @DeleteMapping("{id}")
+    @PreAuthorize("hasRole('TENANT_ADMIN')")
+    public AffectedResult delete(@PathVariable String id) {
+        return service.delete(id);
     }
 
     @GetMapping("{id}/menus")

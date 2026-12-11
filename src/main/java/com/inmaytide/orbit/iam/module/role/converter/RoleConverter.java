@@ -1,7 +1,6 @@
 package com.inmaytide.orbit.iam.module.role.converter;
 
 import com.inmaytide.orbit.framework.core.enums.EnableStatus;
-import com.inmaytide.orbit.iam.module.role.domain.CreateOrUpdateUserRequest;
 import com.inmaytide.orbit.iam.module.role.domain.Role;
 import com.inmaytide.orbit.iam.module.role.domain.RoleVO;
 import org.mapstruct.Mapper;
@@ -14,8 +13,6 @@ import org.mapstruct.Mapper;
 public interface RoleConverter {
 
     RoleVO toVO(Role user);
-
-    Role toEntity(CreateOrUpdateUserRequest request);
 
     default EnableStatus toEnableStatus(Integer value) {
         if (value == null) {

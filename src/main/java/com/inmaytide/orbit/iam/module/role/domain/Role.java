@@ -21,6 +21,15 @@ public class Role extends TombstoneEntity {
         return getTenantId() == null && SecurityUtils.ROLE_TENANT_ADMIN.equals(getCode());
     }
 
+    /** Tests whether a role code would grant a reserved system authority. */
+    public static boolean isReservedCode(String code) {
+        if (code == null) return false;
+        String normalized = code.trim().toUpperCase(java.util.Locale.ROOT);
+        if (normalized.startsWith("ROLE_")) normalized = normalized.substring(5);
+        return java.util.Set.of(SecurityUtils.ROLE_TENANT_ADMIN, SecurityUtils.ROLE_SUPER_ADMIN,
+                SecurityUtils.ROLE_ROBOT).contains(normalized);
+    }
+
     private String tenantId;
 
     private String code;

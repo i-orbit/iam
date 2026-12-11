@@ -28,10 +28,14 @@ public class CreateOrUpdateUserRequest {
 
     @NotBlank
     @Schema(description = "登录账户名")
+    @jakarta.validation.constraints.Size(max = 64)
     private String username;
+
+    private String encryptedPassword;
 
     @NotBlank
     @Schema(description = "用户姓名")
+    @jakarta.validation.constraints.Size(max = 64)
     private String name;
 
     @Schema(description = "头像图片存储地址")
@@ -44,9 +48,12 @@ public class CreateOrUpdateUserRequest {
     private Instant birthday;
 
     @Schema(description = "邮箱地址")
+    @jakarta.validation.constraints.Email
+    @jakarta.validation.constraints.Size(max = 128)
     private String email;
 
     @Schema(description = "联系电话")
+    @jakarta.validation.constraints.Size(max = 32)
     private String phone;
 
     @Schema(description = "用户状态")

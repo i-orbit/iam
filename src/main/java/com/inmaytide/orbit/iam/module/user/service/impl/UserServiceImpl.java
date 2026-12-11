@@ -2,6 +2,14 @@ package com.inmaytide.orbit.iam.module.user.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
+import com.baomidou.mybatisplus.extension.plugins.pagination.PageDTO;
+import com.inmaytide.orbit.framework.core.domain.dto.PageResult;
+import com.inmaytide.orbit.framework.core.enums.UserStatus;
+import com.inmaytide.orbit.iam.module.role.domain.Role;
+import com.inmaytide.orbit.iam.module.role.repository.RoleRepository;
+import com.inmaytide.orbit.iam.module.user.domain.UserQuery;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.util.StringUtils;
 import com.inmaytide.orbit.framework.clients.module.core.api.DictionaryService;
 import com.inmaytide.orbit.framework.core.domain.AuthenticatedUser;
 import com.inmaytide.orbit.framework.core.domain.AuthenticatedUserAuthorization;
@@ -16,6 +24,10 @@ import com.inmaytide.orbit.iam.constants.ErrorCode;
 import com.inmaytide.orbit.iam.module.role.domain.RoleDataPermissions;
 import com.inmaytide.orbit.iam.module.role.service.RoleDataPermissionService;
 import com.inmaytide.orbit.iam.module.tenant.support.TenantScope;
+import com.inmaytide.orbit.iam.module.tenant.domain.Tenant;
+import com.inmaytide.orbit.iam.module.tenant.repository.TenantRepository;
+import com.inmaytide.orbit.iam.module.tenant.service.TenantEntitlementService;
+import org.springframework.transaction.annotation.Isolation;
 import com.inmaytide.orbit.iam.module.user.converter.UserConverter;
 import com.inmaytide.orbit.iam.module.user.domain.CreateOrUpdateUserRequest;
 import com.inmaytide.orbit.iam.module.user.domain.UpdatePasswordRequest;
@@ -45,6 +57,12 @@ public class UserServiceImpl implements UserService {
     private final UserRepository repository;
 
     private final UserConverter converter;
+
+    private final RoleRepository roles;
+
+    private final TenantRepository tenants;
+
+    private final TenantEntitlementService entitlements;
 
     private final DictionaryService dictionaryService;
 
@@ -82,6 +100,10 @@ public class UserServiceImpl implements UserService {
         res.setEmploymentStatusShowValue(dictionaryShowValues.get(user.getEmploymentStatus()));
         List<EntityReference> organizations = repository.findOrganizationsByUserId(id);
         res.setOrganizations(organizations);
+        List<EntityReference> roles = repository.findRoles(id, user.getTenantId());
+        res.setRoles(roles);
+        res.setManaged(roles.stream().noneMatch(role -> Role.TENANT_ADMIN_ID.equals(role.getId()))
+                && SecurityUtils.getCurrentAuthenticatedUserId().filter(id::equals).isEmpty());
         if (!organizations.isEmpty()) {
             res.setPrimaryOrganization(organizations.getFirst());
         }
@@ -89,13 +111,147 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public UserVO create(CreateOrUpdateUserRequest request) {
-        return null;
+    public PageResult<UserVO> pagination(UserQuery query) {
+        String tenantId = TenantScope.requireCurrentTenantId();
+        String keywords = query.getKeywords();
+        var wrapper = new LambdaQueryWrapper<User>()
+                .eq(User::getTenantId, tenantId)
+                .eq(query.getStatus() != null, User::getStatus, query.getStatus())
+                .and(StringUtils.hasText(keywords), conditions -> conditions.like(User::getUsername, keywords)
+                        .or().like(User::getName, keywords).or().like(User::getEmail, keywords)
+                        .or().like(User::getPhone, keywords))
+                .orderByAsc(User::getUsername, User::getId);
+        var page = repository.selectPage(new PageDTO<>(query.getPageNumber(), query.getPageSize()), wrapper);
+        return PageResult.<UserVO>withQuery(query).total(page.getTotal())
+                .elements(page.getRecords().stream().map(converter::toVO).toList()).build();
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class, isolation = Isolation.SERIALIZABLE)
+    public UserVO create(CreateOrUpdateUserRequest request) {
+        String tenantId = TenantScope.requireCurrentTenantId();
+        Tenant tenant = tenants.selectOne(new LambdaQueryWrapper<Tenant>()
+                .eq(Tenant::getId, tenantId).last("FOR UPDATE"));
+        if (tenant == null) {
+            throw new AccessDeniedException("当前租户不可用");
+        }
+        Long quota = TenantEntitlementService.findQuotaValue(
+                entitlements.resolveQuotas(tenant), TenantEntitlementService.QUOTA_MAX_USERS);
+        if (quota != null && quota >= 0
+                && repository.selectCount(new LambdaQueryWrapper<User>().eq(User::getTenantId, tenantId)) >= quota) {
+            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "租户用户数已达到配额上限");
+        }
+        User user = converter.toEntity(request);
+        user.setId(null);
+        user.setTenantId(tenantId);
+        user.setStatus(UserStatus.NORMAL.getValue());
+        applyChanges(user, request);
+        repository.insert(user);
+        replaceRoles(user, request.getRoleIds());
+        return converter.toVO(user);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class, isolation = Isolation.SERIALIZABLE)
     public UserVO update(CreateOrUpdateUserRequest request) {
-        return null;
+        User user = requireManagedUser(request.getId());
+        applyChanges(user, request);
+        if (repository.updateById(user) != 1) {
+            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "用户信息已变更，请重试");
+        }
+        replaceRoles(user, request.getRoleIds());
+        authenticatedUserCache.invalidateUserAfterCommit(user.getId());
+        return converter.toVO(user);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public AffectedResult delete(List<String> ids) {
+        if (ids == null || ids.isEmpty()) return AffectedResult.of(0);
+        if (ids.stream().anyMatch(id -> !StringUtils.hasText(id))) {
+            throw new ProblemDetailsException(CommonErrorCode.INVALID_PARAMETER, "用户ID不能为空");
+        }
+        int count = 0;
+        for (String id : ids.stream().distinct().sorted().toList()) {
+            User user = requireManagedUser(id);
+            if (repository.countLedUserGroups(id) > 0) {
+                throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "请先为该用户负责的用户组更换组长");
+            }
+            if (repository.deleteById(user) != 1) {
+                throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "用户信息已变更，请重试");
+            }
+            repository.deleteRoles(id);
+            repository.deleteGroupMemberships(id);
+            authenticatedUserCache.invalidateUserAfterCommit(id);
+            count++;
+        }
+        return AffectedResult.of(count);
+    }
+
+    /** Loads a managed account and rejects changes to protected administrator accounts. */
+    private User requireManagedUser(String id) {
+        String tenantId = TenantScope.requireCurrentTenantId();
+        User user = repository.selectOne(new LambdaQueryWrapper<User>()
+                .eq(User::getId, id).eq(User::getTenantId, tenantId).last("FOR UPDATE"));
+        if (user == null) {
+            throw new ProblemDetailsException(ErrorCode.USER_NOT_FOUND, "未找到该用户");
+        }
+        if (SecurityUtils.getCurrentAuthenticatedUserId().filter(id::equals).isPresent()
+                || repository.findRoles(id, tenantId).stream().anyMatch(role -> Role.TENANT_ADMIN_ID.equals(role.getId()))) {
+            throw new AccessDeniedException("无法通过用户管理修改当前账号或默认租户管理员");
+        }
+        return user;
+    }
+
+    /** Applies the submitted account fields and validates login identifiers and password. */
+    private void applyChanges(User user, CreateOrUpdateUserRequest request) {
+        user.setUsername(request.getUsername().trim());
+        user.setName(request.getName().trim());
+        if (request.getEmail() != null) user.setEmail(request.getEmail().trim());
+        if (request.getPhone() != null) user.setPhone(request.getPhone().trim());
+        var identifiers = java.util.stream.Stream.of(user.getUsername(), user.getPhone(), user.getEmail())
+                .filter(StringUtils::hasText).distinct().toList();
+        if (repository.exists(new LambdaQueryWrapper<User>()
+                .ne(user.getId() != null, User::getId, user.getId())
+                .and(q -> q.in(User::getUsername, identifiers).or().in(User::getEmployeeNumber, identifiers)
+                        .or().in(User::getPhone, identifiers).or().in(User::getEmail, identifiers)))) {
+            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "登录标识已被其他账号使用");
+        }
+        if (request.getStatus() != null && !Objects.equals(user.getStatus(), request.getStatus())) {
+            if (!List.of(UserStatus.NORMAL.getValue(), UserStatus.DISABLED.getValue()).contains(request.getStatus())) {
+                throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "无效的用户状态");
+            }
+            user.setStatus(request.getStatus());
+        }
+        if (user.getId() == null || StringUtils.hasText(request.getEncryptedPassword())) {
+            if (!StringUtils.hasText(request.getEncryptedPassword())) {
+                throw new ProblemDetailsException(ErrorCode.USER_PASSWORD_INVALID, "初始密码不能为空");
+            }
+            String password = decryptPassword(request.getEncryptedPassword());
+            if (password.length() < 8 || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+                throw new ProblemDetailsException(ErrorCode.USER_PASSWORD_INVALID, "密码至少8位且最多72字节");
+            }
+            user.setPassword(passwordEncoder.encode(password));
+        }
+    }
+
+    /** Replaces the supplied account's role links when role IDs are provided. */
+    private void replaceRoles(User user, List<String> ids) {
+        if (ids == null) return;
+        if (ids.stream().anyMatch(id -> !StringUtils.hasText(id))) {
+            throw new ProblemDetailsException(CommonErrorCode.INVALID_PARAMETER, "角色ID不能为空");
+        }
+        List<String> distinct = ids.stream().distinct().sorted().toList();
+        if (!distinct.isEmpty()) {
+            var selected = roles.selectList(new LambdaQueryWrapper<Role>()
+                    .eq(Role::getTenantId, user.getTenantId()).in(Role::getId, distinct)
+                    .orderByAsc(Role::getId).last("FOR UPDATE"));
+            if (selected.size() != distinct.size() || selected.stream().anyMatch(role -> Role.isReservedCode(role.getCode()))) {
+                throw new AccessDeniedException("只能分配当前租户的自定义角色");
+            }
+        }
+        repository.deleteRoles(user.getId());
+        distinct.forEach(roleId -> repository.insertRole(user.getId(), roleId));
     }
 
     @Override

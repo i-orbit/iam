@@ -13,4 +13,5 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 @Schema(name = "用户查询参数")
 public class UserQuery extends PageQuery {
+    private Integer status;
 }
