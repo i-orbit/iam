@@ -36,6 +36,10 @@ public class Organization extends TombstoneEntity {
 
     private String path;             // 树节点路径
 
-    private String showOrder;        // 排序字段
+    private Integer showOrder;
+
+    private String contact;
+
+    private String leader;
 
 }

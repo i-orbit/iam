@@ -49,4 +49,11 @@
         </addColumn>
     </changeSet>
 
+    <changeSet id="003-add-organization-contact-fields" author="inmaytide">
+        <addColumn tableName="t_organization">
+            <column name="contact" type="varchar(64)" remarks="联系人"/>
+            <column name="leader" type="varchar(64)" remarks="负责人"/>
+        </addColumn>
+    </changeSet>
+
 </databaseChangeLog>
