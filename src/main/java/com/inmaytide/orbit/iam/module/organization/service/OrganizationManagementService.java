@@ -130,7 +130,9 @@ public class OrganizationManagementService {
     public AffectedResult delete(String id) {
         Access access = currentAccess();
         lockTenant(access.tenantId());
-        Organization organization = requireManaged(id, currentAccess());
+        requireManaged(id, currentAccess());
+        Organization organization = organizations.selectOne(Wrappers.<Organization>lambdaQuery()
+                .eq(Organization::getTenantId, access.tenantId()).eq(Organization::getId, id).last("FOR UPDATE"));
         if (organizations.exists(Wrappers.<Organization>lambdaQuery()
                 .eq(Organization::getTenantId, access.tenantId()).eq(Organization::getParentId, id))) {
             throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "请先处理下级组织");

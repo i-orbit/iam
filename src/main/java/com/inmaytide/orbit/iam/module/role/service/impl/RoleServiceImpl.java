@@ -1,6 +1,10 @@
 package com.inmaytide.orbit.iam.module.role.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.inmaytide.orbit.iam.module.organization.domain.Organization;
+import com.inmaytide.orbit.iam.module.organization.repository.OrganizationRepository;
+import java.util.Map;
+import java.util.stream.Collectors;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.PageDTO;
 import com.inmaytide.orbit.framework.core.domain.dto.PageResult;
@@ -46,6 +50,8 @@ public class RoleServiceImpl implements RoleService {
 
     private final RoleRepository roleRepository;
 
+    private final OrganizationRepository organizations;
+
     private final RoleMenuRepository roleMenuRepository;
 
     private final MenuRepository menuRepository;
@@ -74,7 +80,7 @@ public class RoleServiceImpl implements RoleService {
         PageDTO<Role> pi = roleRepository.selectPage(new PageDTO<>(query.getPageNumber(), query.getPageSize()), wrapper);
         return PageResult.<RoleVO>withQuery(query)
                 .total(pi.getTotal())
-                .elements(pi.getRecords().stream().map(converter::toVO).toList())
+                .elements(withOrganizations(pi.getRecords()))
                 .build();
     }
 
@@ -88,7 +94,7 @@ public class RoleServiceImpl implements RoleService {
             return Optional.of(converter.toVO(role));
         }
         TenantScope.checkOwnership(role.getTenantId());
-        RoleVO vo = converter.toVO(role);
+        RoleVO vo = withOrganizations(List.of(role)).getFirst();
         vo.setMenuIds(findMenuIds(id));
         vo.setDataPermissions(dataPermissionService.get(id));
         return Optional.of(vo);
@@ -107,6 +113,15 @@ public class RoleServiceImpl implements RoleService {
                 .eq(Role::getCode, code).ne(id != null, Role::getId, id))) {
             throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "角色编码已存在");
         }
+        if (request.organizationId() != null) {
+            String organizationId = StringUtils.trimToNull(request.organizationId());
+            if (organizationId != null && organizations.selectOne(Wrappers.<Organization>lambdaQuery()
+                    .select(Organization::getId).eq(Organization::getId, organizationId)
+                    .eq(Organization::getTenantId, tenantId).last("FOR UPDATE")) == null) {
+                throw new ProblemDetailsException(ErrorCode.ORGANIZATION_NOT_FOUND);
+            }
+            role.setOrganizationId(organizationId);
+        }
         role.setTenantId(tenantId);
         role.setCode(code);
         role.setName(request.name().trim());
@@ -118,7 +133,24 @@ public class RoleServiceImpl implements RoleService {
             throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "角色信息已变更，请重试");
         }
         authenticatedUserCache.invalidateTenantAfterCommit(tenantId);
-        return converter.toVO(role);
+        return withOrganizations(List.of(role)).getFirst();
+    }
+
+    /** Maps roles and resolves their organization names in one query. */
+    private List<RoleVO> withOrganizations(List<Role> roles) {
+        List<String> ids = roles.stream().map(Role::getOrganizationId).filter(Objects::nonNull).distinct().toList();
+        Map<String, Organization> byId = ids.isEmpty() ? Map.of() : organizations.selectList(
+                Wrappers.<Organization>lambdaQuery().select(Organization::getId, Organization::getName,
+                        Organization::getTenantId).in(Organization::getId, ids)).stream()
+                .collect(Collectors.toMap(Organization::getId, org -> org));
+        return roles.stream().map(role -> {
+            RoleVO result = converter.toVO(role);
+            Organization org = role.getOrganizationId() == null ? null : byId.get(role.getOrganizationId());
+            if (org != null && Objects.equals(role.getTenantId(), org.getTenantId())) {
+                result.setOrganizationName(org.getName());
+            }
+            return result;
+        }).toList();
     }
 
     @Override

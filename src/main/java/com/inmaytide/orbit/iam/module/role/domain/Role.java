@@ -30,6 +30,9 @@ public class Role extends TombstoneEntity {
                 SecurityUtils.ROLE_ROBOT).contains(normalized);
     }
 
+    @com.baomidou.mybatisplus.annotation.TableField(updateStrategy = com.baomidou.mybatisplus.annotation.FieldStrategy.ALWAYS)
+    private String organizationId;
+
     private String tenantId;
 
     private String code;

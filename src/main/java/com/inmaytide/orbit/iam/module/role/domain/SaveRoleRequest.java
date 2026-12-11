@@ -13,5 +13,6 @@ public record SaveRoleRequest(
         @NotBlank @Size(max = 64) String name,
         @Size(max = 256) String description,
         @NotNull @Min(0) @Max(1) Integer status,
-        @NotNull @Min(0) Integer showOrder) {
+        @NotNull @Min(0) Integer showOrder,
+        @Size(max = 64) String organizationId) {
 }

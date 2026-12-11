@@ -164,4 +164,12 @@
         <setColumnRemarks tableName="t_menu" columnName="icon" columnDataType="LONGTEXT" remarks="菜单图标"/>
     </changeSet>
 
+    <changeSet id="add-role-owning-organization" author="inmaytide">
+        <addColumn tableName="t_role">
+            <column name="organization_id" type="varchar(64)" remarks="所属组织"/>
+        </addColumn>
+        <createIndex tableName="t_role" indexName="idx_role_organization">
+            <column name="organization_id"/>
+        </createIndex>
+    </changeSet>
 </databaseChangeLog>

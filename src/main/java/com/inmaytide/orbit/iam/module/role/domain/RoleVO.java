@@ -21,6 +21,10 @@ public class RoleVO {
     @Schema(description = "所属租户ID")
     private String tenantId;
 
+    private String organizationId;
+
+    private String organizationName;
+
     @Schema(description = "角色编码")
     private String code;
 
