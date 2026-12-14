@@ -205,8 +205,8 @@ public class OrganizationManagementService {
             throw new ProblemDetailsException(CommonErrorCode.INVALID_PARAMETER, "组织类型无效");
         }
         String cover = clean(request.cover());
-        if (!cover.isEmpty() && !isHttpUrl(cover)) {
-            throw new ProblemDetailsException(CommonErrorCode.INVALID_PARAMETER, "概览图需要有效的 HTTP 或 HTTPS 地址");
+        if (!cover.isEmpty() && !cover.matches("[0-9a-f]{32}") && !isHttpUrl(cover)) {
+            throw new ProblemDetailsException(CommonErrorCode.INVALID_PARAMETER, "鸟瞰图需要有效的文件标识或 HTTP(S) 地址");
         }
         organization.setCode(code);
         organization.setName(clean(request.name()));
