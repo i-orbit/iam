@@ -18,6 +18,12 @@ spring:
       - nacos:datasource.yml
       - nacos:kafka.yml
       - nacos:security.yml
+  kafka:
+    bootstrap-servers: ${kafka.bootstrap-servers}
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
   datasource:
     url: jdbc:mysql://${datasource.mysql.host}:${datasource.mysql.port}/${spring.application.name}?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true&createDatabaseIfNotExist=true
     username: ${datasource.mysql.username}

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="001-create-cover-reference-outbox" author="inmaytide">
+        <sql><![CDATA[
+            CREATE TABLE organization_cover_outbox (
+                id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                event_id CHAR(36) NOT NULL,
+                tenant_id VARCHAR(64) NOT NULL,
+                owner_id VARCHAR(64) NOT NULL,
+                file_id VARCHAR(32),
+                occurred_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
+            ) ENGINE=InnoDB;
+            CREATE INDEX idx_organization_cover ON t_organization (cover, deleted)
+        ]]></sql>
+        <rollback>
+            <dropIndex tableName="t_organization" indexName="idx_organization_cover"/>
+            <dropTable tableName="organization_cover_outbox"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="002-queue-existing-organization-covers" author="inmaytide">
+        <sql><![CDATA[
+            INSERT INTO organization_cover_outbox (event_id, tenant_id, owner_id, file_id)
+            SELECT UUID(), tenant_id, id, cover FROM t_organization
+            WHERE deleted = 0 AND tenant_id IS NOT NULL AND REGEXP_LIKE(cover, '^[0-9a-f]{32}$', 'c')
+        ]]></sql>
+    </changeSet>
+    <changeSet id="003-generalize-reference-outbox" author="inmaytide">
+        <renameTable oldTableName="organization_cover_outbox" newTableName="file_reference_outbox"/>
+        <addColumn tableName="file_reference_outbox">
+            <column name="owner_type" type="varchar(32)" defaultValue="ORGANIZATION">
+                <constraints nullable="false"/>
+            </column>
+            <column name="purpose" type="varchar(64)" defaultValue="COVER">
+                <constraints nullable="false"/>
+            </column>
+            <column name="reference_key" type="varchar(64)" defaultValue="DEFAULT">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+        <dropDefaultValue tableName="file_reference_outbox" columnName="owner_type" columnDataType="varchar(32)"/>
+        <dropDefaultValue tableName="file_reference_outbox" columnName="purpose" columnDataType="varchar(64)"/>
+        <dropDefaultValue tableName="file_reference_outbox" columnName="reference_key" columnDataType="varchar(64)"/>
+    </changeSet>
+</databaseChangeLog>

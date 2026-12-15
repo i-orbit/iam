@@ -6,6 +6,7 @@ import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
 import com.inmaytide.orbit.framework.core.exception.CommonErrorCode;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
 import com.inmaytide.orbit.iam.constants.ErrorCode;
+import com.inmaytide.orbit.iam.module.file.service.FileReferenceRegistration;
 import com.inmaytide.orbit.iam.constants.OrganizationType;
 import com.inmaytide.orbit.iam.module.organization.domain.Organization;
 import com.inmaytide.orbit.iam.module.organization.domain.OrganizationDetails;
@@ -37,6 +38,7 @@ import java.util.stream.Collectors;
 public class OrganizationManagementService {
 
     private final OrganizationRepository organizations;
+    private final FileReferenceRegistration fileReferences;
     private final IdentifierGenerator identifiers;
     private final TenantRepository tenants;
     private final RoleDataPermissionService permissions;
@@ -103,6 +105,7 @@ public class OrganizationManagementService {
         apply(organization, request);
         organization.setId(identifiers.nextUUID(organization));
         organization.setPath(buildPath(organization, access));
+        syncCoverReference(organization, null);
         if (organizations.insert(organization) != 1) {
             throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "组织创建失败，请重试");
         }
@@ -119,7 +122,9 @@ public class OrganizationManagementService {
         if (request.parentId() != null && !Objects.equals(clean(request.parentId()), clean(organization.getParentId()))) {
             throw new ProblemDetailsException(CommonErrorCode.INVALID_PARAMETER, "编辑组织时不能更改上级组织");
         }
+        String previousCover = organization.getCover();
         apply(organization, request);
+        syncCoverReference(organization, previousCover);
         persist(organization);
         authenticatedUserCache.invalidateTenantAfterCommit(access.tenantId());
         return OrganizationDetails.from(organization);
@@ -142,6 +147,9 @@ public class OrganizationManagementService {
         }
         if (organizations.deleteById(organization) != 1) {
             throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "组织信息已变更，请重试");
+        }
+        if (isLibraryFile(organization.getCover())) {
+            fileReferences.set(organization.getTenantId(), "ORGANIZATION", organization.getId(), "COVER", "DEFAULT", null);
         }
         authenticatedUserCache.invalidateTenantAfterCommit(access.tenantId());
         return AffectedResult.of(1);
@@ -205,7 +213,7 @@ public class OrganizationManagementService {
             throw new ProblemDetailsException(CommonErrorCode.INVALID_PARAMETER, "组织类型无效");
         }
         String cover = clean(request.cover());
-        if (!cover.isEmpty() && !cover.matches("[0-9a-f]{32}") && !isHttpUrl(cover)) {
+        if (!cover.isEmpty() && !isLibraryFile(cover) && !isHttpUrl(cover)) {
             throw new ProblemDetailsException(CommonErrorCode.INVALID_PARAMETER, "鸟瞰图需要有效的文件标识或 HTTP(S) 地址");
         }
         organization.setCode(code);
@@ -219,6 +227,34 @@ public class OrganizationManagementService {
         organization.setContact(clean(request.contact()));
         organization.setLeader(clean(request.leader()));
         organization.setShowOrder(request.showOrder());
+    }
+
+    /**
+     * Queues a reference update in the same IAM transaction as the organization write.
+     *
+     * @param organization organization with its new cover value
+     * @param previousCover cover value before the write
+     */
+    private void syncCoverReference(Organization organization, String previousCover) {
+        String cover = organization.getCover();
+        if (Objects.equals(previousCover, cover)) {
+            return;
+        }
+        boolean bindsFile = isLibraryFile(cover);
+        if (bindsFile || isLibraryFile(previousCover)) {
+            fileReferences.set(organization.getTenantId(), "ORGANIZATION", organization.getId(), "COVER", "DEFAULT",
+                    bindsFile ? cover : null);
+        }
+    }
+
+    /**
+     * Identifies library file values while preserving support for external URLs.
+     *
+     * @param cover stored cover value
+     * @return whether the cover is a library file ID
+     */
+    private static boolean isLibraryFile(String cover) {
+        return cover != null && cover.matches("[0-9a-f]{32}");
     }
 
     /** Saves the organization with its current optimistic-lock version. */
