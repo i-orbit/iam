@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <include file="db/changelog/changes/001-module-user-table.xml"/>
+    <include file="db/changelog/changes/002-module-organization-table.xml"/>
+    <include file="db/changelog/changes/003-module-role-table.xml"/>
+    <include file="db/changelog/changes/004-module-tenant-table.xml"/>
+    <include file="db/changelog/changes/005-module-standard-menu-table.xml"/>
+    <include file="db/changelog/changes/006-module-area-table.xml"/>
+    <include file="db/changelog/changes/007-module-user-group-table.xml"/>
+    <include file="db/changelog/changes/008-default-tenant-administrator-role.xml"/>
+    <include file="db/changelog/changes/009-module-cover-reference-outbox.xml"/>
+    <include file="db/changelog/seeds/modules.xml"/>
+    <include file="db/changelog/seeds/menus.xml"/>
+
+</databaseChangeLog>
