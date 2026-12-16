@@ -152,6 +152,11 @@
             <artifactId>framework-log</artifactId>
             <version>${framework.version}</version>
         </dependency>
+        <dependency>
+            <groupId>com.inmaytide.orbit</groupId>
+            <artifactId>framework-file-reference</artifactId>
+            <version>${framework.version}</version>
+        </dependency>
 
         <!-- Test -->
         <dependency>

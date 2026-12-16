@@ -2,7 +2,6 @@ package com.inmaytide.orbit.iam.module.organization.repository;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.inmaytide.orbit.iam.module.organization.domain.Organization;
-import com.inmaytide.orbit.iam.module.file.service.FileReferenceUsageSource;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -12,7 +11,7 @@ import org.apache.ibatis.annotations.Select;
  * @since 2026/7/7
  */
 @Mapper
-public interface OrganizationRepository extends BaseMapper<Organization>, FileReferenceUsageSource {
+public interface OrganizationRepository extends BaseMapper<Organization> {
 
     /** Reports whether active users, roles, or areas reference the supplied organization. */
     @Select("""
@@ -29,13 +28,4 @@ public interface OrganizationRepository extends BaseMapper<Organization>, FileRe
             """)
     boolean hasReferences(@Param("id") String id, @Param("tenantId") String tenantId);
 
-    /**
-     * Checks the committed organization field while reference events are delivered to Core.
-     *
-     * @param id file identifier
-     * @return whether a live organization currently uses the file
-     */
-    @Override
-    @Select("SELECT EXISTS(SELECT 1 FROM t_organization WHERE cover = #{id} AND deleted = 0)")
-    boolean isInUse(String id);
 }

@@ -6,7 +6,7 @@ import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
 import com.inmaytide.orbit.framework.core.exception.CommonErrorCode;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
 import com.inmaytide.orbit.iam.constants.ErrorCode;
-import com.inmaytide.orbit.iam.module.file.service.FileReferenceRegistration;
+import com.inmaytide.orbit.framework.filereference.service.FileReferenceRegistration;
 import com.inmaytide.orbit.iam.constants.OrganizationType;
 import com.inmaytide.orbit.iam.module.organization.domain.Organization;
 import com.inmaytide.orbit.iam.module.organization.domain.OrganizationDetails;
