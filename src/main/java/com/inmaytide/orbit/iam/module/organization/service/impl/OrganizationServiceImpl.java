@@ -141,7 +141,7 @@ public class OrganizationServiceImpl implements OrganizationService {
                 .map(AuthenticatedUser::getEffectiveDataScope)
                 .orElseThrow(() -> new ProblemDetailsException(SecurityErrorCode.AUTHENTICATION_REQUIRED));
         if (!access.isAuthorizedOrganization(inst.summarize())) {
-            throw new AccessDeniedException("无权管理该组织");
+            throw new ProblemDetailsException(CommonErrorCode.ACCESS_DENIED);
         }
         return converter.toVO(inst);
     }
@@ -159,7 +159,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         Organization organization = new Organization();
         organization.setTenantId(access.getTenantId());
         String parentId = StringUtils.strip(request.parentId());
-        if (!parentId.isEmpty()) {
+        if (!StringUtils.isNotBlank(parentId)) {
             organization.setParentId(requireManaged(parentId, access).getId());
         }
         apply(organization, request);
@@ -238,7 +238,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             throw new ProblemDetailsException(ErrorCode.ORGANIZATION_NOT_FOUND, "未找到ID为[%s]的组织信息".formatted(id));
         }
         if (!access.isAuthorizedOrganization(organization.summarize())) {
-            throw new AccessDeniedException("无权管理该组织");
+            throw new ProblemDetailsException(CommonErrorCode.ACCESS_DENIED);
         }
         return organization;
     }
