@@ -3,44 +3,40 @@ package com.inmaytide.orbit.iam.module.user.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.extension.plugins.pagination.PageDTO;
-import com.inmaytide.orbit.framework.core.domain.dto.PageResult;
-import com.inmaytide.orbit.framework.core.enums.UserStatus;
-import com.inmaytide.orbit.iam.module.role.domain.Role;
-import com.inmaytide.orbit.iam.module.role.repository.RoleRepository;
-import com.inmaytide.orbit.iam.module.user.domain.UserQuery;
-import org.springframework.security.access.AccessDeniedException;
-import org.springframework.util.StringUtils;
 import com.inmaytide.orbit.framework.clients.module.core.api.DictionaryService;
 import com.inmaytide.orbit.framework.core.domain.AuthenticatedUser;
-import com.inmaytide.orbit.framework.core.domain.AuthenticatedUserAuthorization;
+import com.inmaytide.orbit.framework.core.domain.EffectiveDataScope;
 import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
-import com.inmaytide.orbit.framework.core.domain.dto.EntityReference;
+import com.inmaytide.orbit.framework.core.domain.dto.EntitySummary;
+import com.inmaytide.orbit.framework.core.domain.dto.PageResult;
+import com.inmaytide.orbit.framework.core.enums.UserStatus;
 import com.inmaytide.orbit.framework.core.exception.CommonErrorCode;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
 import com.inmaytide.orbit.framework.core.utils.CodecUtils;
 import com.inmaytide.orbit.framework.security.SecurityUtils;
 import com.inmaytide.orbit.framework.security.configuration.SecurityErrorCode;
 import com.inmaytide.orbit.iam.constants.ErrorCode;
+import com.inmaytide.orbit.iam.module.role.domain.Role;
 import com.inmaytide.orbit.iam.module.role.domain.RoleDataPermissions;
+import com.inmaytide.orbit.iam.module.role.repository.RoleRepository;
 import com.inmaytide.orbit.iam.module.role.service.RoleDataPermissionService;
-import com.inmaytide.orbit.iam.module.tenant.support.TenantScope;
 import com.inmaytide.orbit.iam.module.tenant.domain.Tenant;
 import com.inmaytide.orbit.iam.module.tenant.repository.TenantRepository;
 import com.inmaytide.orbit.iam.module.tenant.service.TenantEntitlementService;
-import org.springframework.transaction.annotation.Isolation;
+import com.inmaytide.orbit.iam.module.tenant.support.TenantScope;
 import com.inmaytide.orbit.iam.module.user.converter.UserConverter;
-import com.inmaytide.orbit.iam.module.user.domain.CreateOrUpdateUserRequest;
-import com.inmaytide.orbit.iam.module.user.domain.UpdatePasswordRequest;
-import com.inmaytide.orbit.iam.module.user.domain.User;
-import com.inmaytide.orbit.iam.module.user.domain.UserVO;
+import com.inmaytide.orbit.iam.module.user.domain.*;
 import com.inmaytide.orbit.iam.module.user.repository.UserRepository;
 import com.inmaytide.orbit.iam.module.user.service.AuthenticatedUserCache;
 import com.inmaytide.orbit.iam.module.user.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Primary;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -98,9 +94,9 @@ public class UserServiceImpl implements UserService {
         Map<String, String> dictionaryShowValues = dictionaryService.findShowValueByIds(Arrays.asList(user.getGender(), user.getEmploymentStatus()));
         res.setGenderShowValue(dictionaryShowValues.get(user.getGender()));
         res.setEmploymentStatusShowValue(dictionaryShowValues.get(user.getEmploymentStatus()));
-        List<EntityReference> organizations = repository.findOrganizationsByUserId(id);
+        List<EntitySummary> organizations = repository.findOrganizationsByUserId(id);
         res.setOrganizations(organizations);
-        List<EntityReference> roles = repository.findRoles(id, user.getTenantId());
+        List<EntitySummary> roles = repository.findRoles(id, user.getTenantId());
         res.setRoles(roles);
         res.setManaged(roles.stream().noneMatch(role -> Role.TENANT_ADMIN_ID.equals(role.getId()))
                 && SecurityUtils.getCurrentAuthenticatedUserId().filter(id::equals).isEmpty());
@@ -188,7 +184,9 @@ public class UserServiceImpl implements UserService {
         return AffectedResult.of(count);
     }
 
-    /** Loads a managed account and rejects changes to protected administrator accounts. */
+    /**
+     * Loads a managed account and rejects changes to protected administrator accounts.
+     */
     private User requireManagedUser(String id) {
         String tenantId = TenantScope.requireCurrentTenantId();
         User user = repository.selectOne(new LambdaQueryWrapper<User>()
@@ -203,7 +201,9 @@ public class UserServiceImpl implements UserService {
         return user;
     }
 
-    /** Applies the submitted account fields and validates login identifiers and password. */
+    /**
+     * Applies the submitted account fields and validates login identifiers and password.
+     */
     private void applyChanges(User user, CreateOrUpdateUserRequest request) {
         user.setUsername(request.getUsername().trim());
         user.setName(request.getName().trim());
@@ -235,7 +235,9 @@ public class UserServiceImpl implements UserService {
         }
     }
 
-    /** Replaces the supplied account's role links when role IDs are provided. */
+    /**
+     * Replaces the supplied account's role links when role IDs are provided.
+     */
     private void replaceRoles(User user, List<String> ids) {
         if (ids == null) return;
         if (ids.stream().anyMatch(id -> !StringUtils.hasText(id))) {
@@ -266,8 +268,8 @@ public class UserServiceImpl implements UserService {
                 .filter(user -> Objects.equals(tenantId, Objects.toString(user.getTenantId(), "")))
                 .map(user -> {
                     var dataPermissions = dataPermissionService.effectiveDataPermissions(user.getId(), user.getTenantId());
-                    var organizationIds = dataPermissions.stream().map(RoleDataPermissions::organizationIds).flatMap(Collection::stream).distinct().sorted().toList();
-                    var areaIds = dataPermissions.stream().map(RoleDataPermissions::areaIds).flatMap(Collection::stream).distinct().sorted().toList();
+                    var organizationIds = dataPermissions.stream().map(RoleDataPermissions::organizationIds).flatMap(Collection::stream).collect(Collectors.toSet());
+                    var areaIds = dataPermissions.stream().map(RoleDataPermissions::areaIds).flatMap(Collection::stream).collect(Collectors.toSet());
 
                     var authenticatedUser = new AuthenticatedUser();
                     authenticatedUser.setId(user.getId());
@@ -278,13 +280,16 @@ public class UserServiceImpl implements UserService {
                     authenticatedUser.setPhone(user.getPhone());
                     authenticatedUser.setEmail(user.getEmail());
                     authenticatedUser.setStatus(user.getStatus());
-                    var authorization = AuthenticatedUserAuthorization.builder()
-                            .roleCodes(repository.findRoleCodes(user.getId(), user.getTenantId()))
-                            .permissionCodes(repository.findPermissionCodes(user.getId(), user.getTenantId()))
+                    authenticatedUser.setRoleCodes(repository.findRoleCodes(user.getId(), user.getTenantId()));
+                    authenticatedUser.setPermissionCodes((repository.findPermissionCodes(user.getId(), user.getTenantId())));
+
+                    var effectiveDataScope = EffectiveDataScope.builder()
                             .organizationIds(organizationIds)
                             .areaIds(areaIds)
+                            .tenantId(user.getTenantId())
+                            .tenantAdministrator(true)
                             .build();
-                    authenticatedUser.setAuthorization(authorization);
+                    authenticatedUser.setEffectiveDataScope(effectiveDataScope);
                     return authenticatedUser;
                 });
     }

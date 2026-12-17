@@ -1,15 +1,12 @@
 package com.inmaytide.orbit.iam.module.user.repository;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.inmaytide.orbit.framework.core.domain.dto.EntityReference;
+import com.inmaytide.orbit.framework.core.domain.dto.EntitySummary;
 import com.inmaytide.orbit.iam.module.user.domain.User;
-import org.apache.ibatis.annotations.Insert;
-import org.apache.ibatis.annotations.Delete;
-import org.apache.ibatis.annotations.Mapper;
-import org.apache.ibatis.annotations.Param;
-import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.*;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * @author inmaytide
@@ -29,7 +26,9 @@ public interface UserRepository extends BaseMapper<User> {
     @Insert("INSERT INTO t_user_role (user_id, role_id) VALUES (#{userId}, #{roleId})")
     int insertRole(@Param("userId") String userId, @Param("roleId") String roleId);
 
-    /** Returns roles currently assigned to the supplied user in the supplied tenant. */
+    /**
+     * Returns roles currently assigned to the supplied user in the supplied tenant.
+     */
     @Select("""
             select r.id, r.name from t_user_role ur
             join t_role r on r.id = ur.role_id and r.deleted = 0
@@ -37,17 +36,23 @@ public interface UserRepository extends BaseMapper<User> {
                 or (r.tenant_id is null and r.code = 'TENANT_ADMIN'))
             order by r.name, r.id
             """)
-    List<EntityReference> findRoles(@Param("userId") String userId, @Param("tenantId") String tenantId);
+    List<EntitySummary> findRoles(@Param("userId") String userId, @Param("tenantId") String tenantId);
 
-    /** Deletes the supplied user's role links and returns the affected count. */
+    /**
+     * Deletes the supplied user's role links and returns the affected count.
+     */
     @Delete("delete from t_user_role where user_id = #{userId}")
     int deleteRoles(@Param("userId") String userId);
 
-    /** Counts active groups led by the supplied user. */
+    /**
+     * Counts active groups led by the supplied user.
+     */
     @Select("select count(*) from t_user_group where leader_id = #{userId} and deleted = 0")
     long countLedUserGroups(@Param("userId") String userId);
 
-    /** Removes group memberships for the supplied user and returns the affected count. */
+    /**
+     * Removes group memberships for the supplied user and returns the affected count.
+     */
     @Delete("delete from t_user_group_member where user_id = #{userId}")
     int deleteGroupMemberships(@Param("userId") String userId);
 
@@ -64,7 +69,7 @@ public interface UserRepository extends BaseMapper<User> {
                 and r.code is not null and r.code <> ''
             order by r.code
             """)
-    List<String> findRoleCodes(@Param("userId") String userId, @Param("tenantId") String tenantId);
+    Set<String> findRoleCodes(@Param("userId") String userId, @Param("tenantId") String tenantId);
 
     @Select("select distinct p.code " + ACTIVE_USER_ROLES + """
             join t_role_permission rp on rp.role_id = r.id
@@ -73,7 +78,7 @@ public interface UserRepository extends BaseMapper<User> {
                 and r.tenant_id = u.tenant_id and p.code is not null and p.code <> ''
             order by p.code
             """)
-    List<String> findPermissionCodes(@Param("userId") String userId, @Param("tenantId") String tenantId);
+    Set<String> findPermissionCodes(@Param("userId") String userId, @Param("tenantId") String tenantId);
 
     @Select("""
             select o.id, o.name
@@ -82,6 +87,6 @@ public interface UserRepository extends BaseMapper<User> {
             where uo.user_id = #{userId}
             order by uo.defaulted desc, uo.show_order asc, o.name asc
             """)
-    List<EntityReference> findOrganizationsByUserId(@Param("userId") String userId);
+    List<EntitySummary> findOrganizationsByUserId(@Param("userId") String userId);
 
 }

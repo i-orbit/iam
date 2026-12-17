@@ -6,8 +6,10 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-/** Carries fields submitted when creating or editing an organization. */
-public record SaveOrganizationRequest(
+/**
+ * Carries fields submitted when creating or editing an organization.
+ */
+public record OrganizationSaveRequest(
         @Size(max = 64) String parentId,
         @NotBlank @Size(max = 64) String code,
         @NotBlank @Size(max = 64) String name,

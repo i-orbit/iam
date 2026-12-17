@@ -1,6 +1,6 @@
 package com.inmaytide.orbit.iam.module.role.repository;
 
-import com.inmaytide.orbit.framework.core.domain.dto.EntityReference;
+import com.inmaytide.orbit.framework.core.domain.dto.EntitySummary;
 import org.apache.ibatis.annotations.*;
 
 import java.util.List;
@@ -59,14 +59,14 @@ public interface RoleDataPermissionRepository {
             where tenant_id = #{tenantId} and deleted = 0 and status = 1
             order by name, id
             """)
-    List<EntityReference> findOrganizationOptions(@Param("tenantId") String tenantId);
+    List<EntitySummary> findOrganizationOptions(@Param("tenantId") String tenantId);
 
     @Select("""
             select id, name from t_area
             where tenant_id = #{tenantId} and deleted = 0
             order by name, id
             """)
-    List<EntityReference> findAreaOptions(@Param("tenantId") String tenantId);
+    List<EntitySummary> findAreaOptions(@Param("tenantId") String tenantId);
 
     @Delete("delete from t_role_organization where role_id = #{roleId}")
     void deleteOrganizations(@Param("roleId") String roleId);

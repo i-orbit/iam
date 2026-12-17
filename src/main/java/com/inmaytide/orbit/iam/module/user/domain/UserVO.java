@@ -1,6 +1,6 @@
 package com.inmaytide.orbit.iam.module.user.domain;
 
-import com.inmaytide.orbit.framework.core.domain.dto.EntityReference;
+import com.inmaytide.orbit.framework.core.domain.dto.EntitySummary;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
@@ -74,18 +74,18 @@ public class UserVO {
     private String employmentStatusShowValue;
 
     @Schema(description = "默认组织")
-    private EntityReference primaryOrganization;
+    private EntitySummary primaryOrganization;
 
     @Schema(description = "默认岗位")
-    private EntityReference primaryPosition;
+    private EntitySummary primaryPosition;
 
     @Schema(description = "所属组织列表")
-    private List<EntityReference> organizations;
+    private List<EntitySummary> organizations;
 
     @Schema(description = "岗位列表")
-    private List<EntityReference> positions;
+    private List<EntitySummary> positions;
 
     @Schema(description = "角色列表")
-    private List<EntityReference> roles;
+    private List<EntitySummary> roles;
 
 }

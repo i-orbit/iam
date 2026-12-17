@@ -32,4 +32,6 @@ public interface TenantService {
 
     List<TenantQuotaDefinitionVO> quotaDefinitions();
 
+    void lock(String id);
+
 }

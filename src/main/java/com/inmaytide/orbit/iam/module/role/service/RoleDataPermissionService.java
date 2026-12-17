@@ -1,6 +1,6 @@
 package com.inmaytide.orbit.iam.module.role.service;
 
-import com.inmaytide.orbit.framework.core.domain.dto.EntityReference;
+import com.inmaytide.orbit.framework.core.domain.dto.EntitySummary;
 import com.inmaytide.orbit.iam.module.role.domain.RoleDataPermissions;
 
 import java.util.List;
@@ -11,7 +11,7 @@ import java.util.List;
  */
 public interface RoleDataPermissionService {
 
-    record Options(List<EntityReference> organizations, List<EntityReference> areas) {
+    record Options(List<EntitySummary> organizations, List<EntitySummary> areas) {
     }
 
     record EffectiveScope(String tenantId, List<RoleDataPermissions> roles, boolean tenantAdministrator) {

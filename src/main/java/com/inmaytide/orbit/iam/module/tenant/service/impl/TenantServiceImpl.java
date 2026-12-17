@@ -28,6 +28,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -170,6 +171,14 @@ public class TenantServiceImpl implements TenantService {
     @Override
     public List<TenantQuotaDefinitionVO> quotaDefinitions() {
         return entitlementService.listQuotaDefinitions();
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lock(String id) {
+        if (repository.selectOne(Wrappers.<Tenant>lambdaQuery().select(Tenant::getId).eq(Tenant::getId, id).last("FOR UPDATE")) == null) {
+            throw new ProblemDetailsException(ErrorCode.TENANT_NOT_FOUND);
+        }
     }
 
     private void applyQuotas(List<TenantVO> elements, List<Tenant> tenants) {

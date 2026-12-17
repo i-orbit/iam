@@ -2,6 +2,7 @@ package com.inmaytide.orbit.iam.module.organization.domain;
 
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.inmaytide.orbit.framework.core.domain.TombstoneEntity;
+import com.inmaytide.orbit.framework.core.domain.dto.EntitySummary;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -10,8 +11,8 @@ import lombok.EqualsAndHashCode;
  * @since 2026/7/7
  */
 @Data
-@EqualsAndHashCode(callSuper = true)
 @TableName("t_organization")
+@EqualsAndHashCode(callSuper = true)
 public class Organization extends TombstoneEntity {
 
     private String tenantId;        // 所属租户
@@ -41,5 +42,9 @@ public class Organization extends TombstoneEntity {
     private String contact;
 
     private String leader;
+
+    public EntitySummary summarize() {
+        return new EntitySummary(getId(), getTenantId(), getName());
+    }
 
 }

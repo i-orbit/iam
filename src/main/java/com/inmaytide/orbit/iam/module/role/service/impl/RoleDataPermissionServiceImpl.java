@@ -1,7 +1,7 @@
 package com.inmaytide.orbit.iam.module.role.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.inmaytide.orbit.framework.core.domain.dto.EntityReference;
+import com.inmaytide.orbit.framework.core.domain.dto.EntitySummary;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
 import com.inmaytide.orbit.framework.security.SecurityUtils;
 import com.inmaytide.orbit.framework.security.configuration.SecurityErrorCode;
@@ -106,8 +106,8 @@ public class RoleDataPermissionServiceImpl implements RoleDataPermissionService 
         return role;
     }
 
-    private static void validate(List<String> ids, List<EntityReference> options) {
-        var validIds = new HashSet<>(options.stream().map(EntityReference::getId).toList());
+    private static void validate(List<String> ids, List<EntitySummary> options) {
+        var validIds = new HashSet<>(options.stream().map(EntitySummary::getId).toList());
         if (!validIds.containsAll(ids)) {
             throw new ProblemDetailsException(ErrorCode.ROLE_DATA_PERMISSION_INVALID);
         }

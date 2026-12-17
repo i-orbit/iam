@@ -1,7 +1,7 @@
 package com.inmaytide.orbit.iam.module.user.service;
 
 import com.inmaytide.orbit.framework.core.domain.AuthenticatedUser;
-import com.inmaytide.orbit.framework.core.domain.AuthenticatedUserAuthorization;
+import com.inmaytide.orbit.framework.core.domain.EffectiveDataScope;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -13,6 +13,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -103,15 +104,15 @@ public class AuthenticatedUserCache {
     }
 
     private record Snapshot(String id, String tenantId, String username, String name, String avatar,
-                            String phone, String email, Integer status, List<String> roleCodes,
-                            List<String> permissionCodes, List<String> organizationIds, List<String> areaIds) {
+                            String phone, String email, Integer status, boolean tenantAdministrator,
+                            Set<String> roleCodes,
+                            Set<String> permissionCodes, Set<String> organizationIds, Set<String> areaIds) {
 
         private static Snapshot from(AuthenticatedUser user) {
-            var authorization = user.getAuthorization();
             return new Snapshot(user.getId(), user.getTenantId(), user.getUsername(), user.getName(),
-                    user.getAvatar(), user.getPhone(), user.getEmail(), user.getStatus(),
-                    authorization.getRoleCodes(), authorization.getPermissionCodes(),
-                    authorization.getOrganizationIds(), authorization.getAreaIds());
+                    user.getAvatar(), user.getPhone(), user.getEmail(), user.getStatus(), user.isTenantAdministrator(),
+                    user.getRoleCodes(), user.getPermissionCodes(),
+                    user.getEffectiveDataScope().getOrganizationIds(), user.getEffectiveDataScope().getAreaIds());
         }
 
         private AuthenticatedUser toUser() {
@@ -124,12 +125,17 @@ public class AuthenticatedUserCache {
             user.setPhone(phone);
             user.setEmail(email);
             user.setStatus(status);
-            user.setAuthorization(AuthenticatedUserAuthorization.builder()
-                    .roleCodes(roleCodes)
-                    .permissionCodes(permissionCodes)
-                    .organizationIds(organizationIds)
-                    .areaIds(areaIds)
-                    .build());
+            user.setRoleCodes(roleCodes);
+            user.setPermissionCodes(permissionCodes);
+            user.setTenantAdministrator(tenantAdministrator);
+            user.setEffectiveDataScope(
+                    EffectiveDataScope.builder()
+                            .organizationIds(organizationIds)
+                            .areaIds(areaIds)
+                            .tenantAdministrator(tenantAdministrator)
+                            .tenantId(tenantId)
+                            .build()
+            );
             return user;
         }
     }
