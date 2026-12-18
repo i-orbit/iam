@@ -1,0 +1,728 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="001-create-user-table" author="inmaytide" objectQuotingStrategy="QUOTE_ONLY_RESERVED_WORDS">
+        <createTable tableName="t_user" remarks="用户表">
+            <column name="id" type="varchar(32)" remarks="主键">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="tenant_id" type="varchar(32)" remarks="所属租户"/>
+            <column name="employee_number" type="varchar(64)" remarks="员工编号"/>
+            <column name="username" type="varchar(64)" remarks="用户名">
+                <constraints nullable="false"/>
+            </column>
+            <column name="password" type="varchar(128)" remarks="密码">
+                <constraints nullable="false"/>
+            </column>
+            <column name="name" type="varchar(64)" remarks="姓名"/>
+            <column name="avatar" type="varchar(512)" remarks="头像"/>
+            <column name="gender" type="varchar(32)" remarks="性别"/>
+            <column name="birthday" type="timestamp" remarks="生日"/>
+            <column name="email" type="varchar(128)" remarks="邮箱"/>
+            <column name="phone" type="varchar(32)" remarks="手机号"/>
+            <column name="status" type="int" remarks="状态"/>
+            <column name="remark" type="varchar(512)" remarks="备注"/>
+            <column name="hired_at" type="timestamp" remarks="入职时间"/>
+            <column name="regularized_at" type="timestamp" remarks="转正时间"/>
+            <column name="terminated_at" type="timestamp" remarks="离职时间"/>
+            <column name="employment_status" type="varchar(32)" defaultValue="ACTIVE" remarks="人事状态"/>
+            <column name="created_by" type="varchar(32)" remarks="创建人"/>
+            <column name="created_at" type="timestamp" defaultValueDate="now()" remarks="创建时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_by" type="varchar(32)" remarks="更新人"/>
+            <column name="updated_at" type="timestamp" defaultValueDate="now()" remarks="更新时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="int" defaultValueNumeric="0" remarks="版本号">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deleted" type="int" defaultValueNumeric="0" remarks="逻辑删除">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="003-create-table-user-relations" author="inmaytide">
+        <createTable tableName="t_user_organization" remarks="用户组织表">
+            <column name="user_id" type="varchar(32)" remarks="用户ID"/>
+            <column name="organization_id" type="varchar(32)" remarks="组织ID"/>
+            <column name="defaulted" type="int" remarks="是否是默认组织"/>
+            <column name="show_order" type="int" remarks="用户在组织内的排序"/>
+        </createTable>
+        <addPrimaryKey tableName="t_user_organization" columnNames="user_id, organization_id"/>
+        <createTable tableName="t_user_position" remarks="用户岗位表">
+            <column name="user_id" type="varchar(32)" remarks="用户ID"/>
+            <column name="position_id" type="varchar(32)" remarks="岗位ID"/>
+            <column name="defaulted" type="int" remarks="是否是默认岗位"/>
+        </createTable>
+        <addPrimaryKey tableName="t_user_position" columnNames="user_id, position_id"/>
+        <createTable tableName="t_user_role" remarks="用户角色表">
+            <column name="user_id" type="varchar(32)" remarks="用户ID"/>
+            <column name="role_id" type="varchar(32)" remarks="角色ID"/>
+        </createTable>
+        <addPrimaryKey tableName="t_user_role" columnNames="user_id, role_id"/>
+    </changeSet>
+
+    <changeSet id="001-create-organization-table" author="inmaytide">
+        <createTable tableName="t_organization" remarks="组织结构表">
+            <column name="id" type="varchar(32)" remarks="主键">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="tenant_id" type="varchar(32)" remarks="所属租户"/>
+            <column name="parent_id" type="varchar(32)" remarks="上级组织"/>
+            <column name="code" type="varchar(64)" remarks="组织编码"/>
+            <column name="name" type="varchar(64)" remarks="组织名称"/>
+            <column name="short_name" type="varchar(64)" remarks="组织简称"/>
+            <column name="type" type="int" remarks="组织类型"/>
+            <column name="status" type="int" remarks="状态"/>
+            <column name="contact" type="varchar(64)" remarks="联系人"/>
+            <column name="leader" type="varchar(64)" remarks="负责人"/>
+            <column name="cover" type="varchar(512)" remarks="鸟瞰图存储地址"/>
+            <column name="address" type="varchar(512)" remarks="组织地址"/>
+            <column name="description" type="varchar(512)" remarks="组织介绍"/>
+            <column name="path" type="varchar(512)" remarks="节点路径"/>
+            <column name="show_order" type="int" remarks="排序字段"/>
+            <column name="created_by" type="varchar(32)" remarks="创建人"/>
+            <column name="created_at" type="timestamp" defaultValueDate="now()" remarks="创建时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_by" type="varchar(32)" remarks="更新人"/>
+            <column name="updated_at" type="timestamp" defaultValueDate="now()" remarks="更新时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="int" defaultValueNumeric="0" remarks="版本号">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deleted" type="int" defaultValueNumeric="0" remarks="逻辑删除">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="001-create-role-table" author="inmaytide" objectQuotingStrategy="QUOTE_ONLY_RESERVED_WORDS">
+        <createTable tableName="t_role" remarks="用户角色">
+            <column name="id" type="varchar(32)" remarks="主键">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="tenant_id" type="varchar(32)" remarks="所属租户"/>
+            <column name="code" type="varchar(64)" remarks="角色编码"/>
+            <column name="name" type="varchar(64)" remarks="角色名称"/>
+            <column name="description" type="varchar(256)" remarks="角色描述"/>
+            <column name="status" type="int" remarks="启用状态"/>
+            <column name="created_by" type="varchar(32)" remarks="创建人"/>
+            <column name="created_at" type="timestamp" defaultValueDate="now()" remarks="创建时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_by" type="varchar(32)" remarks="更新人"/>
+            <column name="updated_at" type="timestamp" defaultValueDate="now()" remarks="更新时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="int" defaultValueNumeric="0" remarks="版本号">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deleted" type="int" defaultValueNumeric="0" remarks="逻辑删除">
+                <constraints nullable="false"/>
+            </column>
+            <column name="show_order" type="int" remarks="排序字段"/>
+            <column name="organization_id" type="varchar(32)" remarks="所属组织"/>
+        </createTable>
+        <createTable tableName="t_permission" remarks="权限配置">
+            <column name="id" type="varchar(32)" remarks="主键">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="module_id" type="varchar(32)" remarks="功能模块ID"/>
+            <column name="menu_id" type="varchar(32)" remarks="功能菜单ID"/>
+            <column name="code" type="varchar(64)" remarks="权限编码"/>
+            <column name="name" type="varchar(64)" remarks="权限名称"/>
+            <column name="type" type="varchar(32)" remarks="权限类型(BUTTON/API)"/>
+            <column name="description" type="varchar(64)" remarks="权限描述"/>
+            <column name="status" type="int" remarks="启用状态"/>
+            <column name="created_by" type="varchar(32)" remarks="创建人"/>
+            <column name="created_at" type="timestamp" defaultValueDate="now()" remarks="创建时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_by" type="varchar(32)" remarks="更新人"/>
+            <column name="updated_at" type="timestamp" defaultValueDate="now()" remarks="更新时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="int" defaultValueNumeric="0" remarks="版本号">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deleted" type="int" defaultValueNumeric="0" remarks="逻辑删除">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createTable tableName="t_role_menu" remarks="角色菜单">
+            <column name="role_id" type="varchar(32)" remarks="角色ID"/>
+            <column name="menu_id" type="varchar(32)" remarks="菜单ID"/>
+        </createTable>
+        <createTable tableName="t_role_permission" remarks="角色权限">
+            <column name="role_id" type="varchar(32)" remarks="角色ID"/>
+            <column name="permission_id" type="varchar(32)" remarks="权限ID"/>
+        </createTable>
+        <createIndex tableName="t_role" indexName="idx_role_organization">
+            <column name="organization_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="003-create-menu-table" author="inmaytide" objectQuotingStrategy="QUOTE_ONLY_RESERVED_WORDS">
+        <createTable tableName="t_menu" remarks="功能菜单">
+            <column name="id" type="varchar(32)" remarks="主键">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="tenant_id" type="varchar(32)" remarks="所属租户, 后台管理菜单为空"/>
+            <column name="parent_id" type="varchar(32)" remarks="父级菜单ID"/>
+            <column name="type" type="varchar(16)" remarks="菜单类型: ADMIN=后台管理, NORMAL=正常菜单">
+                <constraints nullable="false"/>
+            </column>
+            <column name="code" type="varchar(64)" remarks="菜单编码">
+                <constraints nullable="false"/>
+            </column>
+            <column name="name" type="varchar(64)" remarks="菜单名称">
+                <constraints nullable="false"/>
+            </column>
+            <column name="path" type="varchar(256)" remarks="前端路由地址"/>
+            <column name="component" type="varchar(256)" remarks="前端组件"/>
+            <column name="icon" type="LONGTEXT" remarks="菜单图标"/>
+            <column name="target" type="varchar(16)" remarks="打开方式: _blank=新窗口, _self=当前窗口"/>
+            <column name="module_code" type="varchar(64)" remarks="所属功能模块编码, 正常菜单必填"/>
+            <column name="visible" type="int" defaultValueNumeric="1" remarks="是否显示: 1显示, 0隐藏">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="int" defaultValueNumeric="1" remarks="状态: 1启用, 0禁用">
+                <constraints nullable="false"/>
+            </column>
+            <column name="show_order" type="int" defaultValueNumeric="0" remarks="排序字段">
+                <constraints nullable="false"/>
+            </column>
+            <column name="standard_menu_id" type="varchar(32)" remarks="来源标准菜单ID, 从标准菜单派生时记录"/>
+            <column name="created_by" type="varchar(32)" remarks="创建人"/>
+            <column name="created_at" type="timestamp" defaultValueDate="now()" remarks="创建时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_by" type="varchar(32)" remarks="更新人"/>
+            <column name="updated_at" type="timestamp" defaultValueDate="now()" remarks="更新时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="int" defaultValueNumeric="0" remarks="版本号">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deleted" type="int" defaultValueNumeric="0" remarks="逻辑删除">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createIndex tableName="t_menu" indexName="idx_menu_tenant_type">
+            <column name="tenant_id"/>
+            <column name="type"/>
+        </createIndex>
+        <createIndex tableName="t_menu" indexName="idx_menu_module_code">
+            <column name="module_code"/>
+        </createIndex>
+        <createIndex tableName="t_menu" indexName="idx_menu_parent_id">
+            <column name="parent_id"/>
+        </createIndex>
+        <createIndex tableName="t_menu" indexName="idx_menu_standard_menu_id">
+            <column name="standard_menu_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="006-create-role-data-permission-tables" author="inmaytide">
+        <createTable tableName="t_role_organization" remarks="角色组织数据权限">
+            <column name="role_id" type="varchar(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="organization_id" type="varchar(32)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addPrimaryKey tableName="t_role_organization" columnNames="role_id, organization_id"/>
+        <createTable tableName="t_role_area" remarks="角色区域数据权限">
+            <column name="role_id" type="varchar(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="area_id" type="varchar(32)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addPrimaryKey tableName="t_role_area" columnNames="role_id, area_id"/>
+    </changeSet>
+
+    <changeSet id="001-create-tenant-table" author="inmaytide" objectQuotingStrategy="QUOTE_ONLY_RESERVED_WORDS">
+        <createTable tableName="t_tenant" remarks="租户表">
+            <column name="id" type="varchar(32)" remarks="主键">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="code" type="varchar(64)" remarks="租户编码">
+                <constraints nullable="false"/>
+            </column>
+            <column name="name" type="varchar(128)" remarks="租户名称">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="int" defaultValueNumeric="1" remarks="状态(1启用/0禁用)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deployment_mode" type="varchar(32)" defaultValue="PRIVATE" remarks="部署模式(SAAS/PRIVATE)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="edition" type="varchar(32)" remarks="版本"/>
+            <column name="expired_at" type="timestamp" remarks="授权到期时间"/>
+            <column name="max_users" type="int" remarks="用户数上限"/>
+            <column name="max_online_users" type="int" remarks="在线数上限"/>
+            <column name="contact_name" type="varchar(64)" remarks="联系人"/>
+            <column name="contact_phone" type="varchar(32)" remarks="联系电话"/>
+            <column name="contact_email" type="varchar(128)" remarks="联系邮箱"/>
+            <column name="address" type="varchar(512)" remarks="地址"/>
+            <column name="description" type="varchar(512)" remarks="备注"/>
+            <column name="created_by" type="varchar(32)" remarks="创建人"/>
+            <column name="created_at" type="timestamp" defaultValueDate="now()" remarks="创建时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_by" type="varchar(32)" remarks="更新人"/>
+            <column name="updated_at" type="timestamp" defaultValueDate="now()" remarks="更新时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="int" defaultValueNumeric="0" remarks="版本号">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deleted" type="int" defaultValueNumeric="0" remarks="逻辑删除">
+                <constraints nullable="false"/>
+            </column>
+            <column name="short_name" type="varchar(16)" remarks="租户简称"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="002-add-tenant-indexes" author="inmaytide">
+        <addUniqueConstraint tableName="t_tenant" columnNames="code" constraintName="uk_tenant_code"/>
+        <createIndex tableName="t_tenant" indexName="idx_tenant_status">
+            <column name="status"/>
+        </createIndex>
+        <createIndex tableName="t_user" indexName="idx_user_tenant_id">
+            <column name="tenant_id"/>
+        </createIndex>
+        <createIndex tableName="t_role" indexName="idx_role_tenant_id">
+            <column name="tenant_id"/>
+        </createIndex>
+        <createIndex tableName="t_organization" indexName="idx_organization_tenant_id">
+            <column name="tenant_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="003-create-tenant-module-table" author="inmaytide" objectQuotingStrategy="QUOTE_ONLY_RESERVED_WORDS">
+        <createTable tableName="t_tenant_module" remarks="租户模块授权">
+            <column name="id" type="varchar(32)" remarks="主键">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="tenant_id" type="varchar(32)" remarks="租户ID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="module_code" type="varchar(64)" remarks="模块编码">
+                <constraints nullable="false"/>
+            </column>
+            <column name="enabled" type="int" defaultValueNumeric="1" remarks="是否启用(1启用/0禁用)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="varchar(32)" remarks="创建人"/>
+            <column name="created_at" type="timestamp" defaultValueDate="now()" remarks="创建时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_by" type="varchar(32)" remarks="更新人"/>
+            <column name="updated_at" type="timestamp" defaultValueDate="now()" remarks="更新时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="int" defaultValueNumeric="0" remarks="版本号">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="t_tenant_module" columnNames="tenant_id, module_code" constraintName="uk_tenant_module"/>
+    </changeSet>
+
+    <changeSet id="004-create-tenant-order-table" author="inmaytide" objectQuotingStrategy="QUOTE_ONLY_RESERVED_WORDS">
+        <createTable tableName="t_tenant_order" remarks="租户订单">
+            <column name="id" type="varchar(32)" remarks="主键">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="tenant_id" type="varchar(32)" remarks="租户ID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="order_no" type="varchar(64)" remarks="订单编号">
+                <constraints nullable="false"/>
+            </column>
+            <column name="contract_no" type="varchar(64)" remarks="采购合同编号"/>
+            <column name="contract_name" type="varchar(256)" remarks="采购合同名称"/>
+            <column name="contract_amount" type="decimal(18,2)" remarks="合同金额"/>
+            <column name="currency" type="varchar(16)" defaultValue="CNY" remarks="币种"/>
+            <column name="order_type" type="varchar(32)" remarks="订单类型(NEW/RENEW/UPGRADE)"/>
+            <column name="status" type="varchar(32)" remarks="订单状态(PENDING/PAID/CANCELLED/REFUNDED)"/>
+            <column name="signed_at" type="timestamp" remarks="合同签订时间"/>
+            <column name="start_at" type="timestamp" remarks="服务开始时间"/>
+            <column name="end_at" type="timestamp" remarks="服务结束时间"/>
+            <column name="paid_at" type="timestamp" remarks="支付时间"/>
+            <column name="payment_method" type="varchar(32)" remarks="支付方式"/>
+            <column name="contract_url" type="varchar(512)" remarks="合同附件地址"/>
+            <column name="remark" type="varchar(512)" remarks="备注"/>
+            <column name="created_by" type="varchar(32)" remarks="创建人"/>
+            <column name="created_at" type="timestamp" defaultValueDate="now()" remarks="创建时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_by" type="varchar(32)" remarks="更新人"/>
+            <column name="updated_at" type="timestamp" defaultValueDate="now()" remarks="更新时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="int" defaultValueNumeric="0" remarks="版本号">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deleted" type="int" defaultValueNumeric="0" remarks="逻辑删除">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="t_tenant_order" columnNames="order_no" constraintName="uk_tenant_order_no"/>
+        <createIndex tableName="t_tenant_order" indexName="idx_tenant_order_tenant_id">
+            <column name="tenant_id"/>
+        </createIndex>
+        <createIndex tableName="t_tenant_order" indexName="idx_tenant_order_contract_no">
+            <column name="contract_no"/>
+        </createIndex>
+        <createIndex tableName="t_tenant_order" indexName="idx_tenant_order_active">
+            <column name="tenant_id"/>
+            <column name="status"/>
+            <column name="start_at"/>
+            <column name="end_at"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="005-create-module-table" author="inmaytide" objectQuotingStrategy="QUOTE_ONLY_RESERVED_WORDS">
+        <createTable tableName="t_module" remarks="功能模块定义">
+            <column name="id" type="varchar(32)" remarks="主键">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="code" type="varchar(64)" remarks="模块编码">
+                <constraints nullable="false"/>
+            </column>
+            <column name="name" type="varchar(64)" remarks="模块名称">
+                <constraints nullable="false"/>
+            </column>
+            <column name="description" type="varchar(256)" remarks="模块描述"/>
+            <column name="status" type="int" defaultValueNumeric="1" remarks="状态: 1启用, 0禁用">
+                <constraints nullable="false"/>
+            </column>
+            <column name="show_order" type="int" defaultValueNumeric="0" remarks="排序字段">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="varchar(32)" remarks="创建人"/>
+            <column name="created_at" type="timestamp" defaultValueDate="now()" remarks="创建时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_by" type="varchar(32)" remarks="更新人"/>
+            <column name="updated_at" type="timestamp" defaultValueDate="now()" remarks="更新时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="int" defaultValueNumeric="0" remarks="版本号">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deleted" type="int" defaultValueNumeric="0" remarks="逻辑删除">
+                <constraints nullable="false"/>
+            </column>
+            <column name="system_basic" type="int" defaultValueNumeric="0" remarks="是否为系统基础功能">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="t_module" columnNames="code" constraintName="uk_module_code"/>
+        <createIndex tableName="t_module" indexName="idx_module_status">
+            <column name="status"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="007-create-tenant-quota-definition-table" author="inmaytide" objectQuotingStrategy="QUOTE_ONLY_RESERVED_WORDS">
+        <createTable tableName="t_tenant_quota_definition" remarks="租户配额定义">
+            <column name="id" type="varchar(32)" remarks="主键">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="code" type="varchar(64)" remarks="配额编码">
+                <constraints nullable="false"/>
+            </column>
+            <column name="name" type="varchar(64)" remarks="配额名称">
+                <constraints nullable="false"/>
+            </column>
+            <column name="unit" type="varchar(32)" remarks="计量单位"/>
+            <column name="status" type="int" defaultValueNumeric="1" remarks="状态(1启用/0禁用)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="show_order" type="int" defaultValueNumeric="0" remarks="排序">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="varchar(32)" remarks="创建人"/>
+            <column name="created_at" type="timestamp" defaultValueDate="now()" remarks="创建时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_by" type="varchar(32)" remarks="更新人"/>
+            <column name="updated_at" type="timestamp" defaultValueDate="now()" remarks="更新时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="int" defaultValueNumeric="0" remarks="版本号">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deleted" type="int" defaultValueNumeric="0" remarks="逻辑删除">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="t_tenant_quota_definition" columnNames="code"
+                             constraintName="uk_tenant_quota_definition_code"/>
+        <createIndex tableName="t_tenant_quota_definition" indexName="idx_tenant_quota_definition_status">
+            <column name="status"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="008-create-tenant-order-quota-table" author="inmaytide" objectQuotingStrategy="QUOTE_ONLY_RESERVED_WORDS">
+        <createTable tableName="t_tenant_order_quota" remarks="租户订单配额">
+            <column name="id" type="varchar(32)" remarks="主键">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="order_id" type="varchar(32)" remarks="订单ID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="quota_code" type="varchar(64)" remarks="配额编码">
+                <constraints nullable="false"/>
+            </column>
+            <column name="quota_value" type="bigint" remarks="配额值, 空表示不限"/>
+            <column name="created_by" type="varchar(32)" remarks="创建人"/>
+            <column name="created_at" type="timestamp" defaultValueDate="now()" remarks="创建时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_by" type="varchar(32)" remarks="更新人"/>
+            <column name="updated_at" type="timestamp" defaultValueDate="now()" remarks="更新时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="int" defaultValueNumeric="0" remarks="版本号">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="t_tenant_order_quota" columnNames="order_id, quota_code"
+                             constraintName="uk_tenant_order_quota"/>
+        <createIndex tableName="t_tenant_order_quota" indexName="idx_tenant_order_quota_order_id">
+            <column name="order_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="009-create-tenant-order-module-table" author="inmaytide" objectQuotingStrategy="QUOTE_ONLY_RESERVED_WORDS">
+        <createTable tableName="t_tenant_order_module" remarks="租户订单功能模块授权">
+            <column name="id" type="varchar(32)" remarks="主键">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="order_id" type="varchar(32)" remarks="订单ID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="module_code" type="varchar(64)" remarks="模块编码">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="varchar(32)" remarks="创建人"/>
+            <column name="created_at" type="timestamp" defaultValueDate="now()" remarks="创建时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_by" type="varchar(32)" remarks="更新人"/>
+            <column name="updated_at" type="timestamp" defaultValueDate="now()" remarks="更新时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="int" defaultValueNumeric="0" remarks="版本号">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="t_tenant_order_module" columnNames="order_id, module_code"
+                             constraintName="uk_tenant_order_module"/>
+        <createIndex tableName="t_tenant_order_module" indexName="idx_tenant_order_module_order_id">
+            <column name="order_id"/>
+        </createIndex>
+        <createIndex tableName="t_tenant_order_module" indexName="idx_tenant_order_module_module_code">
+            <column name="module_code"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="001-create-standard-menu-table" author="inmaytide" objectQuotingStrategy="QUOTE_ONLY_RESERVED_WORDS">
+        <createTable tableName="t_standard_menu" remarks="系统级标准功能菜单">
+            <column name="id" type="varchar(32)" remarks="主键">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="module_code" type="varchar(64)" remarks="所属功能模块编码">
+                <constraints nullable="false"/>
+            </column>
+            <column name="parent_id" type="varchar(32)" remarks="父级标准菜单ID"/>
+            <column name="code" type="varchar(64)" remarks="菜单编码, 全局唯一">
+                <constraints nullable="false"/>
+            </column>
+            <column name="name" type="varchar(64)" remarks="菜单名称">
+                <constraints nullable="false"/>
+            </column>
+            <column name="path" type="varchar(256)" remarks="前端路由地址"/>
+            <column name="target" type="varchar(16)" remarks="打开方式: _blank=新窗口, _self=当前窗口"/>
+            <column name="component" type="varchar(256)" remarks="前端组件"/>
+            <column name="icon" type="LONGTEXT"/>
+            <column name="visible" type="int" defaultValueNumeric="1" remarks="是否显示: 1显示, 0隐藏">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="int" defaultValueNumeric="1" remarks="状态: 1启用, 0禁用">
+                <constraints nullable="false"/>
+            </column>
+            <column name="show_order" type="int" defaultValueNumeric="0" remarks="排序字段">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="varchar(32)" remarks="创建人"/>
+            <column name="created_at" type="timestamp" defaultValueDate="now()" remarks="创建时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_by" type="varchar(32)" remarks="更新人"/>
+            <column name="updated_at" type="timestamp" defaultValueDate="now()" remarks="更新时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="int" defaultValueNumeric="0" remarks="版本号">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deleted" type="int" defaultValueNumeric="0" remarks="逻辑删除">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="t_standard_menu" columnNames="code" constraintName="uk_standard_menu_code"/>
+        <createIndex tableName="t_standard_menu" indexName="idx_standard_menu_module_code">
+            <column name="module_code"/>
+        </createIndex>
+        <createIndex tableName="t_standard_menu" indexName="idx_standard_menu_parent_id">
+            <column name="parent_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="001-create-area-table" author="inmaytide">
+        <createTable tableName="t_area" remarks="区域位置">
+            <column name="id" type="varchar(32)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="tenant_id" type="varchar(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="organization_id" type="varchar(32)" remarks="所属组织"/>
+            <column name="code" type="varchar(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="name" type="varchar(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="type" type="varchar(32)" defaultValue="OTHER" remarks="区域类型">
+                <constraints nullable="false"/>
+            </column>
+            <column name="parent_id" type="varchar(32)" remarks="父级区域"/>
+            <column name="address" type="varchar(512)"/>
+            <column name="description" type="varchar(512)"/>
+            <column name="created_by" type="varchar(32)"/>
+            <column name="created_at" type="timestamp" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_by" type="varchar(32)"/>
+            <column name="updated_at" type="timestamp" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="int" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deleted" type="int" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createIndex tableName="t_area" indexName="idx_area_organization_tenant">
+            <column name="organization_id"/>
+            <column name="tenant_id"/>
+        </createIndex>
+        <createIndex tableName="t_area" indexName="idx_area_tenant">
+            <column name="tenant_id"/>
+        </createIndex>
+        <createIndex tableName="t_area" indexName="idx_area_parent">
+            <column name="parent_id"/>
+        </createIndex>
+        <addForeignKeyConstraint constraintName="fk_area_parent"
+                                 baseTableName="t_area" baseColumnNames="parent_id"
+                                 referencedTableName="t_area" referencedColumnNames="id"/>
+        <addForeignKeyConstraint constraintName="fk_area_organization"
+                                 baseTableName="t_area" baseColumnNames="organization_id"
+                                 referencedTableName="t_organization" referencedColumnNames="id"
+                                 onDelete="SET NULL"/>
+    </changeSet>
+
+    <changeSet id="create-user-group-table" author="inmaytide">
+        <createTable tableName="t_user_group" remarks="租户用户组">
+            <column name="id" type="varchar(32)" remarks="主键">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="tenant_id" type="varchar(32)" remarks="所属租户">
+                <constraints nullable="false"/>
+            </column>
+            <column name="name" type="varchar(64)" remarks="名称">
+                <constraints nullable="false"/>
+            </column>
+            <column name="description" type="varchar(512)" defaultValue="" remarks="描述">
+                <constraints nullable="false"/>
+            </column>
+            <column name="purpose" type="varchar(256)" defaultValue="" remarks="用途">
+                <constraints nullable="false"/>
+            </column>
+            <column name="leader_id" type="varchar(32)" remarks="组长用户ID"/>
+            <column name="created_by" type="varchar(32)" remarks="创建人"/>
+            <column name="created_at" type="timestamp" defaultValueComputed="CURRENT_TIMESTAMP" remarks="创建时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_by" type="varchar(32)" remarks="更新人"/>
+            <column name="updated_at" type="timestamp" defaultValueComputed="CURRENT_TIMESTAMP" remarks="修改时间">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="int" defaultValueNumeric="0" remarks="版本号">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deleted" type="int" defaultValueNumeric="0" remarks="逻辑删除标识">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createIndex tableName="t_user_group" indexName="idx_user_group_tenant_name">
+            <column name="tenant_id"/>
+            <column name="deleted"/>
+            <column name="name"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="create-user-group-member-table" author="inmaytide">
+        <createTable tableName="t_user_group_member" remarks="用户组成员">
+            <column name="id" type="varchar(32)" remarks="主键">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="group_id" type="varchar(32)" remarks="用户组ID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="user_id" type="varchar(32)" remarks="用户ID">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="t_user_group_member" columnNames="group_id,user_id"
+                             constraintName="uk_user_group_member"/>
+    </changeSet>
+
+    <changeSet id="001-create-file-reference-outbox" author="inmaytide">
+        <sql><![CDATA[
+            CREATE TABLE file_reference_outbox (
+                id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                event_id CHAR(36) NOT NULL,
+                tenant_id VARCHAR(32) NOT NULL,
+                owner_id VARCHAR(32) NOT NULL,
+                file_id VARCHAR(32),
+                owner_type VARCHAR(32) NOT NULL,
+                purpose VARCHAR(64) NOT NULL,
+                reference_key VARCHAR(64) NOT NULL,
+                occurred_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
+            ) ENGINE=InnoDB;
+            CREATE INDEX idx_organization_cover ON t_organization (cover, deleted)
+        ]]></sql>
+        <rollback>
+            <dropIndex tableName="t_organization" indexName="idx_organization_cover"/>
+            <dropTable tableName="file_reference_outbox"/>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

@@ -1,0 +1,288 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="seed-shared-tenant-administrator-role" author="inmaytide">
+        <insert tableName="t_role">
+            <column name="id" value="019b019e7c407a3e9b62c4f817d05ea1"/>
+            <column name="code" value="TENANT_ADMIN"/>
+            <column name="name" value="租户管理员"/>
+            <column name="status" valueNumeric="1"/>
+            <column name="show_order" valueNumeric="0"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="002-init-admin-user" author="inmaytide" objectQuotingStrategy="QUOTE_ONLY_RESERVED_WORDS">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(1) FROM `t_user` WHERE username = 'admin'</sqlCheck>
+        </preConditions>
+        <insert tableName="t_user">
+            <column name="id" value="9999"/>
+            <column name="username" value="admin"/>
+            <column name="password" value="$2a$10$yDUwjNAHOD3.i4cP42adbeSBOhGhBuxhdTDps683mC59OSGqR8P0G"/>
+            <column name="name" value="系统管理员"/>
+            <column name="status" value="2"/>
+            <column name="employment_status" value="ACTIVE"/>
+            <column name="created_by" value="9999"/>
+            <column name="updated_by" value="9999"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="012-seed-tenant-quota-definitions" author="inmaytide">
+        <insert tableName="t_tenant_quota_definition">
+            <column name="id" value="019b3a6f1c2d4e5f8a9b0c1d2e3f4a5b"/>
+            <column name="code" value="MAX_USERS"/>
+            <column name="name" value="用户数上限"/>
+            <column name="unit" value="个"/>
+            <column name="status" valueNumeric="1"/>
+            <column name="show_order" valueNumeric="10"/>
+        </insert>
+        <insert tableName="t_tenant_quota_definition">
+            <column name="id" value="019b3a6f1c2d4e5f8a9b0c1d2e3f4a5c"/>
+            <column name="code" value="MAX_ONLINE_USERS"/>
+            <column name="name" value="在线数上限"/>
+            <column name="unit" value="个"/>
+            <column name="status" valueNumeric="1"/>
+            <column name="show_order" valueNumeric="20"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="init-modules" author="inmaytide">
+        <insert tableName="t_module">
+            <column name="id" value="816be7c9df2ada755a962ee5d72c0c48"/>
+            <column name="code" value="BASIC_CONFIGURATION"/>
+            <column name="name" value="基础配置"/>
+            <column name="description" value="租户日常管理的基础功能"/>
+            <column name="status" valueNumeric="1"/>
+            <column name="show_order" valueNumeric="0"/>
+            <column name="system_basic" valueNumeric="1"/>
+        </insert>
+
+        <insert tableName="t_standard_menu">
+            <column name="id" value="fa6a3038d6662adbf6fc8bad8957c9f3"/>
+            <column name="module_code" value="BASIC_CONFIGURATION"/>
+            <column name="parent_id" valueComputed="NULL"/>
+            <column name="code" value="BASIC_CONFIGURATION"/>
+            <column name="name" value="基础配置"/>
+            <column name="path" valueComputed="NULL"/>
+            <column name="icon" value="data:image/svg+xml;utf8,&lt;svg t='1797315656225' class='icon' viewBox='0 0 1024 1024' version='1.1' xmlns='http://www.w3.org/2000/svg' p-id='8379' width='200' height='200'&gt;&lt;path d='M106.666667 768h256a21.333333 21.333333 0 0 1 21.333333 21.333333v42.666667a21.333333 21.333333 0 0 1-21.333333 21.333333h-256a21.333333 21.333333 0 0 1-21.333334-21.333333v-42.666667a21.333333 21.333333 0 0 1 21.333334-21.333333m0-298.666667h341.333333a21.333333 21.333333 0 0 1 21.333333 21.333334v42.666666a21.333333 21.333333 0 0 1-21.333333 21.333334h-341.333333a21.333333 21.333333 0 0 1-21.333334-21.333334v-42.666666a21.333333 21.333333 0 0 1 21.333334-21.333334m0-298.666666h810.666666a21.333333 21.333333 0 0 1 21.333334 21.333333v42.666667a21.333333 21.333333 0 0 1-21.333334 21.333333h-810.666666a21.333333 21.333333 0 0 1-21.333334-21.333333v-42.666667a21.333333 21.333333 0 0 1 21.333334-21.333333m775.466666 385.066666l32.725334-11.093333a21.333333 21.333333 0 0 1 25.301333 9.557333l25.173333 43.605334a21.333333 21.333333 0 0 1-4.394666 26.709333l-25.941334 22.784a171.392 171.392 0 0 1 0 70.741333l25.941334 22.784a21.333333 21.333333 0 0 1 4.394666 26.709334l-25.173333 43.605333a21.333333 21.333333 0 0 1-25.301333 9.557333l-32.768-11.093333c-17.493333 15.786667-38.314667 27.946667-61.226667 35.413333l-6.784 33.834667a21.333333 21.333333 0 0 1-20.906667 17.152h-50.346666a21.333333 21.333333 0 0 1-20.906667-17.152l-6.826667-33.877333a170.496 170.496 0 0 1-61.184-35.413334l-32.768 11.093334a21.333333 21.333333 0 0 1-25.301333-9.514667l-25.173333-43.605333a21.333333 21.333333 0 0 1 4.394666-26.709334l25.941334-22.784a171.392 171.392 0 0 1 0-70.741333l-25.941334-22.784a21.333333 21.333333 0 0 1-4.394666-26.709333l25.173333-43.605334a21.333333 21.333333 0 0 1 25.301333-9.557333l32.768 11.093333c17.493333-15.786667 38.314667-27.946667 61.226667-35.413333l6.784-33.834667a21.333333 21.333333 0 0 1 20.906667-17.152h50.346666a21.333333 21.333333 0 0 1 20.906667 17.152l6.826667 33.877334a169.6 169.6 0 0 1 61.226666 35.370666M768 768a85.333333 85.333333 0 1 0 0-170.666667 85.333333 85.333333 0 0 0 0 170.666667z' fill='%23ffffff' p-id='8380'&gt;&lt;/path&gt;&lt;/svg&gt;"/>
+            <column name="show_order" valueNumeric="10000"/>
+        </insert>
+
+        <insert tableName="t_standard_menu">
+            <column name="id" value="e75bec4b5c625354bd990703e3f865f9"/>
+            <column name="module_code" value="BASIC_CONFIGURATION"/>
+            <column name="parent_id" value="fa6a3038d6662adbf6fc8bad8957c9f3"/>
+            <column name="code" value="BASIC_MENU"/>
+            <column name="name" value="菜单管理"/>
+            <column name="path" value="/system/menus"/>
+            <column name="icon" value="data:image/svg+xml;utf8,&lt;svg t='1797316951118' class='icon' viewBox='0 0 1024 1024' version='1.1' xmlns='http://www.w3.org/2000/svg' p-id='56882' width='200' height='200'&gt;&lt;path d='M465.123556 73.557333a96.028444 96.028444 0 0 1 93.752888 0l304.014223 170.211556c30.321778 16.952889 49.095111 48.981333 49.095111 83.740444v368.981334c0 34.702222-18.773333 66.787556-49.095111 83.740444l-304.014223 170.211556a95.971556 95.971556 0 0 1-93.752888 0l-304.014223-170.211556a95.971556 95.971556 0 0 1-49.095111-83.740444V327.509333c0-34.702222 18.773333-66.787556 49.095111-83.740444zM261.575111 320.170667A32.028444 32.028444 0 0 0 233.244444 377.287111l249.912889 153.315556v277.390222l0.455111 5.176889a32.028444 32.028444 0 0 0 63.601778-5.12l-0.056889-278.755556 247.466667-149.902222 4.608-3.413333c11.377778-10.069333 14.279111-27.136 6.144-40.561778l-3.413333-4.664889a32.028444 32.028444 0 0 0-40.561778-6.144L514.048 474.453333 266.752 322.730667z' p-id='56883' fill='%23ffffff'&gt;&lt;/path&gt;&lt;/svg&gt;"/>
+            <column name="show_order" valueNumeric="10"/>
+        </insert>
+
+        <insert tableName="t_standard_menu">
+            <column name="id" value="a81a6f03a81be6ef0feeb320518f38cf"/>
+            <column name="module_code" value="BASIC_CONFIGURATION"/>
+            <column name="parent_id" value="fa6a3038d6662adbf6fc8bad8957c9f3"/>
+            <column name="code" value="BASIC_ORGANIZATION"/>
+            <column name="name" value="组织管理"/>
+            <column name="path" value="/system/organizations"/>
+            <column name="icon" value="data:image/svg+xml;utf8,&lt;svg t='1797316559459' class='icon' viewBox='0 0 1024 1024' version='1.1' xmlns='http://www.w3.org/2000/svg' p-id='39178' width='200' height='200'&gt;&lt;path d='M330.464969 571.07649c28.692482 9.260921 55.06513 25.013697 77.317946 46.51029l49.875944-83.127256c-27.709085-11.515265-53.245691-28.253484-75.410503-49.688679l-51.783387 86.305645z' fill='%23ffffff' p-id='39179'&gt;&lt;/path&gt;&lt;path d='M410.330948 620.074438c-0.841158-0.841158-1.694595-1.662873-2.548033-2.487658-22.252817-21.497617-48.624441-37.249369-77.317946-46.51029-19.686365-6.353708-40.45948-9.66308-61.74425-9.66308-53.495378 0-103.786785 20.832468-141.610228 58.661028-37.818327 37.823444-58.645678 88.109734-58.645678 141.594878s20.827351 103.770412 58.645678 141.593856c37.823444 37.82856 88.11485 58.661028 141.610228 58.661027 53.495378 0 103.785761-20.832468 141.610229-58.660004 37.81935-37.824467 58.646702-88.109734 58.646701-141.594879s-20.827351-103.771435-58.646701-141.594878zM804.663014 575.516616c-0.103354 0-0.205685 0.004093-0.309038 0.004093-32.358989 0.062422-62.463634 9.907651-87.513146 26.727735-42.256406 28.375258-70.123081 76.599585-70.123081 131.213437 0 87.090521 70.853721 157.944242 157.944242 157.944242 87.089497 0 157.944242-70.854744 157.944242-157.944242S891.753535 575.516616 804.663014 575.516616zM722.320635 138.831952c-45.817512-45.817512-106.730836-71.050196-171.524539-71.050196-64.794725 0-125.710097 25.233708-171.525561 71.050196-45.813419 45.814442-71.043033 106.726743-71.043033 171.516352 0 64.787562 25.229614 125.700887 71.043033 171.516352 0.982374 0.982374 1.982144 1.943258 2.978844 2.907213 22.163789 21.435195 47.701418 38.173414 75.410504 49.688679 29.127388 12.104689 60.643172 18.454304 93.136213 18.454304 44.469817 0 87.11201-11.887748 124.299981-34.156938 16.996093-10.177803 32.854269-22.520923 47.224558-36.892235a246.124584 246.124584 0 0 0 22.35617-25.698288c31.584346-41.813315 48.686862-92.497671 48.686862-145.818064-0.001023-64.788585-25.230638-125.702933-71.043032-171.517375zM399.279241 456.386378l0.001023-0.001023-0.001023 0.001023zM743.60745 471.942679a193.031365 193.031365 0 0 1-17.527188 20.147876c-11.266601 11.267625-23.698748 20.945031-37.024242 28.923749l32.728402 65.456805c19.638269-13.187347 43.240827-20.905122 68.609611-20.954241l-46.786583-93.574189z' fill='%23ffffff' p-id='39180'&gt;&lt;/path&gt;&lt;/svg&gt;"/>
+            <column name="show_order" valueNumeric="20"/>
+        </insert>
+
+        <insert tableName="t_standard_menu">
+            <column name="id" value="ee7aae14b38d4bdb1d415acbaefacf82"/>
+            <column name="module_code" value="BASIC_CONFIGURATION"/>
+            <column name="parent_id" value="fa6a3038d6662adbf6fc8bad8957c9f3"/>
+            <column name="code" value="BASIC_AREA"/>
+            <column name="name" value="区域位置管理"/>
+            <column name="path" value="/system/areas"/>
+            <column name="icon" value="data:image/svg+xml;utf8,&lt;svg t='1797315894810' class='icon' viewBox='0 0 1024 1024' version='1.1' xmlns='http://www.w3.org/2000/svg' p-id='17366' width='200' height='200'&gt;&lt;path d='M841.5 597.5c-33 46.5-69 91.5-108 133.5-3 3-6 4.5-10.5 4.5s-7.5-1.5-10.5-4.5c-39-42-75-87-108-133.5-54-78-120-192-120-294C486 170 592.5 62 723 62s238.5 108 238.5 241.5c0 102-64.5 216-120 294zM723 153.5c-79.5 0-145.5 66-145.5 147s64.5 147 145.5 147c79.5 0 145.5-66 145.5-147s-64.5-147-145.5-147zM492 728l-358.5-40.5 51-180c3-10.5 12-18 22.5-18h267C486 524 502.5 557 520.5 590L492 728z m-48 232.5H87c-7.5 0-15-3-19.5-9s-6-13.5-4.5-21l48-171L475.5 800 444 960.5zM576 680c15 21 30 40.5 45 61.5l-58.5-6L576 680z m307.5-18L915 774.5l-108-12c22.5-27 43.5-54 63-82.5 6-6 10.5-12 13.5-18z m54 189l22.5 78c1.5 3 1.5 6 1.5 9 0 6-3 12-7.5 16.5s-10.5 7.5-16.5 7.5h-420L549 809l388.5 42z' p-id='17367' fill='%23ffffff'&gt;&lt;/path&gt;&lt;/svg&gt;"/>
+            <column name="show_order" valueNumeric="30"/>
+        </insert>
+
+        <insert tableName="t_standard_menu">
+            <column name="id" value="fd3e44a0867b254fc3f7dfa9478beb43"/>
+            <column name="module_code" value="BASIC_CONFIGURATION"/>
+            <column name="parent_id" value="fa6a3038d6662adbf6fc8bad8957c9f3"/>
+            <column name="code" value="BASIC_USER"/>
+            <column name="name" value="用户管理"/>
+            <column name="path" value="/system/users"/>
+            <column name="icon" value="data:image/svg+xml;utf8,&lt;svg t='1797316025493' class='icon' viewBox='0 0 1024 1024' version='1.1' xmlns='http://www.w3.org/2000/svg' p-id='26021' width='200' height='200'&gt;&lt;path d='M831.98596 255.99632a255.99568 255.99568 0 0 1-255.99568 255.99568 383.99352 383.99352 0 0 0-380.153585 438.904594 63.99892 63.99892 0 0 1-126.653862 18.175693 512.119358 512.119358 0 0 1 312.186731-546.742774A255.99568 255.99568 0 1 1 831.98596 255.99632zM575.99028 127.99848a127.99784 127.99784 0 1 0 0 255.99568 127.99784 127.99784 0 0 0 0-255.99568zM639.9892 748.788004a44.799244 44.799244 0 1 0 0 89.598488h255.99568a44.799244 44.799244 0 0 0 0-89.598488h-255.99568z' fill='%23ffffff' p-id='26022'&gt;&lt;/path&gt;&lt;path d='M595.189956 639.98984a44.799244 44.799244 0 0 1 44.799244-44.799244h255.99568a44.799244 44.799244 0 1 1 0 89.598488h-255.99568a44.799244 44.799244 0 0 1-44.799244-44.799244zM575.99028 902.385412a44.799244 44.799244 0 1 0 0 89.598488h319.9946a44.799244 44.799244 0 1 0 0-89.598488H575.99028z' fill='%23ffffff' p-id='26023'&gt;&lt;/path&gt;&lt;/svg&gt;"/>
+            <column name="show_order" valueNumeric="40"/>
+        </insert>
+
+        <insert tableName="t_standard_menu">
+            <column name="id" value="f6379a8522fcf650782d5cd6a51c9cd5"/>
+            <column name="module_code" value="BASIC_CONFIGURATION"/>
+            <column name="parent_id" value="fa6a3038d6662adbf6fc8bad8957c9f3"/>
+            <column name="code" value="BASIC_USER_GROUP"/>
+            <column name="name" value="用户组管理"/>
+            <column name="path" value="/system/user-groups"/>
+            <column name="icon" value="data:image/svg+xml;utf8,&lt;svg t='1797316187897' class='icon' viewBox='0 0 1024 1024' version='1.1' xmlns='http://www.w3.org/2000/svg' p-id='34604' width='200' height='200'&gt;&lt;path d='M314.112 131.84A32 32 0 0 1 326.8608 194.56a128.0512 128.0512 0 0 0 0 250.88c15.7184 3.1744 26.368 17.408 25.6 32.9216a32 32 0 0 1-22.2208 32.1024c-101.0688 32.256-201.728 117.6576-201.728 280.9856a32 32 0 1 1-64 0c0-160.6656 82.944-260.7104 179.1488-313.2416a192.0512 192.0512 0 0 1 70.4512-346.368z' fill='%23ffffff' p-id='34605'&gt;&lt;/path&gt;&lt;path d='M576 160a160 160 0 1 0 0 320 160 160 0 0 0 0-320zM352 320a224 224 0 1 1 448 0 224 224 0 0 1-448 0z' fill='%23ffffff' p-id='34606'&gt;&lt;/path&gt;&lt;path d='M576 544c-138.0864 0-257.8944 96.8704-302.08 235.6736-6.912 21.6576-1.2288 41.472 12.9024 57.0368 14.6432 16.128 38.4 27.2896 65.1776 27.2896h192a32 32 0 1 1 0 64h-192c-43.9296 0-85.1968-18.176-112.5376-48.2304-27.8528-30.6176-41.1136-73.8304-26.5728-119.5008 51.456-161.536 193.3312-280.2688 363.1104-280.2688a32 32 0 1 1 0 64zM740.1984 600.576a76.8 76.8 0 0 1 76.8 0l87.3472 50.4832a76.8 76.8 0 0 1 38.4 66.5088v100.864a76.8 76.8 0 0 1-38.4 66.56l-87.3984 50.3808a76.8 76.8 0 0 1-76.8 0l-87.3472-50.432a76.8 76.8 0 0 1-38.4-66.5088v-100.864a76.8 76.8 0 0 1 38.4-66.56l87.3984-50.3808z m51.2 44.3904a25.6 25.6 0 0 0-25.6 0l-87.3984 50.432a25.6 25.6 0 0 0-12.8 22.1696v100.864a25.6 25.6 0 0 0 12.8 22.1696l87.3984 50.432a25.6 25.6 0 0 0 25.6 0l87.3472-50.432a25.6 25.6 0 0 0 12.8-22.1696v-100.864a25.6 25.6 0 0 0-12.8-22.1696l-87.3984-50.432z' fill='%23ffffff' p-id='34607'&gt;&lt;/path&gt;&lt;path d='M825.6 768a44.8 44.8 0 1 1-89.6 0 44.8 44.8 0 0 1 89.6 0z' fill='%23ffffff' p-id='34608'&gt;&lt;/path&gt;&lt;/svg&gt;"/>
+            <column name="show_order" valueNumeric="50"/>
+        </insert>
+
+        <insert tableName="t_standard_menu">
+            <column name="id" value="6af4e597a2f6579e6fef32cafffedaa1"/>
+            <column name="module_code" value="BASIC_CONFIGURATION"/>
+            <column name="parent_id" value="fa6a3038d6662adbf6fc8bad8957c9f3"/>
+            <column name="code" value="BASIC_ROLE"/>
+            <column name="name" value="角色权限"/>
+            <column name="path" value="/system/roles"/>
+            <column name="icon" value="data:image/svg+xml;utf8,&lt;svg t='1797316218422' class='icon' viewBox='0 0 1024 1024' version='1.1' xmlns='http://www.w3.org/2000/svg' p-id='36485' width='200' height='200'&gt;&lt;path d='M499.144943 580.043417a289.936948 289.936948 0 1 1 204.826199-84.900599A287.555248 287.555248 0 0 1 499.144943 580.043417z m0-491.750997a201.954149 201.954149 0 1 0 201.954149 201.954149A202.094249 202.094249 0 0 0 499.144943 88.29242z m347.798248 763.544996a156.211499 156.211499 0 1 1 110.46885-45.6726 156.141449 156.141449 0 0 1-110.60895 45.6726z m0-224.720399a68.43885 68.43885 0 1 0 48.40455 20.0343 68.3688 68.3688 0 0 0-48.54465-20.0343z' fill='%23ffffff' p-id='36486'&gt;&lt;/path&gt;&lt;path d='M63.924296 1016.174715A43.8513 43.8513 0 0 1 20.002947 972.253365a478.441497 478.441497 0 0 1 479.001896-479.001897 43.92135 43.92135 0 0 1 0 87.842699 391.649548 391.649548 0 0 0-391.299297 391.299298 43.64115 43.64115 0 0 1-43.78125 43.78125z m649.223396-38.3874l-53.3781-53.3781a43.92135 43.92135 0 0 1 62.13435-62.134349l53.3781 53.378099a43.92135 43.92135 0 0 1-62.13435 62.13435z' fill='%23ffffff' p-id='36487'&gt;&lt;/path&gt;&lt;path d='M778.154092 840.489316l-170.781899 170.641799a43.92135 43.92135 0 0 1-62.13435-62.13435l170.781899-170.711849a43.92135 43.92135 0 0 1 62.13435 62.13435z' fill='%23ffffff' p-id='36488'&gt;&lt;/path&gt;&lt;/svg&gt;"/>
+            <column name="show_order" valueNumeric="60"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="seed-menus" author="inmaytide">
+        <insert tableName="t_menu">
+            <column name="id" value="019af73b800070a18d4e6f29c3b85102"/>
+            <column name="tenant_id" valueComputed="NULL"/>
+            <column name="parent_id" valueComputed="NULL"/>
+            <column name="type" value="ADMIN"/>
+            <column name="code" value="ADMIN_MODULE"/>
+            <column name="name" value="功能模块管理"/>
+            <column name="path" value="/system/modules"/>
+            <column name="component" value="system/module/index"/>
+            <column name="icon" value="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201024%201024'%20width='200'%20height='200'%3E%3Cpath%20fill='%23ffffff'%20d='M846.88%20128A49.12%2049.12%200%200%201%20896%20177.12v669.76A49.12%2049.12%200%200%201%20846.88%20896H177.12A49.136%2049.136%200%200%201%20128%20846.88V177.12A49.136%2049.136%200%200%201%20177.12%20128z%20m-40.88%2066.352H218.272c-13.392%200-24.224%2010.848-24.224%2024.192v587.76c0%2013.36%2010.832%2024.192%2024.224%2024.192h587.728c13.376%200%2024.192-10.832%2024.192-24.192V218.56c0-13.344-10.816-24.192-24.192-24.192zM700.8%20439.312a49.568%2049.568%200%200%201%2049.584%2049.552v210.112a49.568%2049.568%200%200%201-49.584%2049.568H503.952a49.568%2049.568%200%200%201-49.584-49.568V488.864a49.568%2049.568%200%200%201%2049.584-49.536H700.8z%20m-351.632%200a49.536%2049.536%200%200%201%2049.552%2049.584v210.096a49.536%2049.536%200%200%201-49.552%2049.552H319.36a49.568%2049.568%200%200%201-49.568-49.552V488.896a49.568%2049.568%200%200%201%2049.568-49.584h29.824zM700.8%20258.608a49.568%2049.568%200%200%201%2049.584%2049.536v24.976A49.568%2049.568%200%200%201%20700.8%20382.72H319.328a49.568%2049.568%200%200%201-49.536-49.584v-24.96a49.552%2049.552%200%200%201%2049.536-49.552H700.8z'/%3E%3C/svg%3E"/>
+            <column name="target" valueComputed="NULL"/>
+            <column name="module_code" valueComputed="NULL"/>
+            <column name="visible" valueNumeric="1"/>
+            <column name="status" valueNumeric="1"/>
+            <column name="show_order" valueNumeric="100"/>
+            <column name="standard_menu_id" valueComputed="NULL"/>
+            <column name="created_by" value="9999"/>
+            <column name="created_at" value="2026-01-01 00:00:00"/>
+            <column name="updated_by" value="9999"/>
+            <column name="updated_at" value="2026-01-01 00:00:00"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="deleted" valueNumeric="0"/>
+        </insert>
+
+        <insert tableName="t_menu">
+            <column name="id" value="019af73b800171b29e5f703ad4c96213"/>
+            <column name="tenant_id" valueComputed="NULL"/>
+            <column name="parent_id" valueComputed="NULL"/>
+            <column name="type" value="ADMIN"/>
+            <column name="code" value="ADMIN_MENU"/>
+            <column name="name" value="菜单管理"/>
+            <column name="path" value="/system/menus"/>
+            <column name="component" value="system/menu/index"/>
+            <column name="icon" value="data:image/svg+xml;utf8,&lt;svg t='1797316951118' class='icon' viewBox='0 0 1024 1024' version='1.1' xmlns='http://www.w3.org/2000/svg' p-id='56882' width='200' height='200'&gt;&lt;path d='M465.123556 73.557333a96.028444 96.028444 0 0 1 93.752888 0l304.014223 170.211556c30.321778 16.952889 49.095111 48.981333 49.095111 83.740444v368.981334c0 34.702222-18.773333 66.787556-49.095111 83.740444l-304.014223 170.211556a95.971556 95.971556 0 0 1-93.752888 0l-304.014223-170.211556a95.971556 95.971556 0 0 1-49.095111-83.740444V327.509333c0-34.702222 18.773333-66.787556 49.095111-83.740444zM261.575111 320.170667A32.028444 32.028444 0 0 0 233.244444 377.287111l249.912889 153.315556v277.390222l0.455111 5.176889a32.028444 32.028444 0 0 0 63.601778-5.12l-0.056889-278.755556 247.466667-149.902222 4.608-3.413333c11.377778-10.069333 14.279111-27.136 6.144-40.561778l-3.413333-4.664889a32.028444 32.028444 0 0 0-40.561778-6.144L514.048 474.453333 266.752 322.730667z' p-id='56883' fill='%23ffffff'&gt;&lt;/path&gt;&lt;/svg&gt;"/>
+            <column name="target" valueComputed="NULL"/>
+            <column name="module_code" valueComputed="NULL"/>
+            <column name="visible" valueNumeric="1"/>
+            <column name="status" valueNumeric="1"/>
+            <column name="show_order" valueNumeric="200"/>
+            <column name="standard_menu_id" valueComputed="NULL"/>
+            <column name="created_by" value="9999"/>
+            <column name="created_at" value="2026-01-01 00:00:00"/>
+            <column name="updated_by" value="9999"/>
+            <column name="updated_at" value="2026-01-01 00:00:00"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="deleted" valueNumeric="0"/>
+        </insert>
+
+        <insert tableName="t_menu">
+            <column name="id" value="019af73b800272c3af60814be5da7324"/>
+            <column name="tenant_id" valueComputed="NULL"/>
+            <column name="parent_id" valueComputed="NULL"/>
+            <column name="type" value="ADMIN"/>
+            <column name="code" value="ADMIN_MENU"/>
+            <column name="name" value="数据字典"/>
+            <column name="path" valueComputed="NULL"/>
+            <column name="component" valueComputed="NULL"/>
+            <column name="icon" value="data:image/svg+xml,&lt;svg t='1796785194676' class='icon' viewBox='-51.2 -51.2 1126.4 1126.4' version='1.1' xmlns='http://www.w3.org/2000/svg' p-id='19807' width='200' height='200'&gt;&lt;path d='M469.333333 42.666667c233.045333 0 426.666667 86.058667 426.666667 213.333333 0 9.258667-1.024 18.261333-2.986667 27.093333a39.68 39.68 0 0 1 2.688 10.581334L896 298.666667v214.741333a42.666667 42.666667 0 0 1-85.034667 4.949333L810.666667 513.408l0.042666-125.866667C732.458667 438.912 607.829333 469.333333 469.333333 469.333333c-138.496 0-263.082667-30.378667-341.333333-81.749333V426.666667c0 58.88 181.717333 128 384 128a42.666667 42.666667 0 1 1 0 85.333333c-152.917333 0-296.832-32.682667-384-88.192v46.165333l0.213333 3.157334C134.4 655.658667 273.066667 718.165333 470.869333 725.333333a42.666667 42.666667 0 0 1-3.072 85.248c-142.506667-5.162667-263.68-36.138667-339.797333-84.992v56.704c0 44.202667 105.258667 98.986667 257.792 113.877334a42.666667 42.666667 0 0 1-8.32 84.906666c-187.733333-18.346667-328.277333-89.685333-334.592-191.658666L42.666667 782.336V298.666667c0-5.546667 1.024-10.794667 2.986666-15.616A125.952 125.952 0 0 1 42.666667 256c0-127.274667 193.621333-213.333333 426.666666-213.333333z m0 85.333333C278.186667 128 128 194.773333 128 256s150.186667 128 341.333333 128 341.333333-66.773333 341.333334-128-150.186667-128-341.333334-128z' fill='%23ffffff' p-id='19808'&gt;&lt;/path&gt;&lt;path d='M772.48 560.042667c12.202667 5.333333 22.442667 14.336 29.226667 25.685333l3.114666 5.845333 172.544 371.797334a42.666667 42.666667 0 0 1-75.050666 40.32l-2.346667-4.394667-28.16-60.629333h-250.325333l-28.117334 60.629333a42.666667 42.666667 0 0 1-52.053333 22.613333l-4.608-1.877333a42.666667 42.666667 0 0 1-22.613333-52.053333l1.877333-4.608 172.544-371.797334a64.256 64.256 0 0 1 83.968-31.530666zM746.666667 669.013333l-85.546667 184.32h171.093333L746.666667 669.013333z' fill='%23ffffff' p-id='19809'&gt;&lt;/path&gt;&lt;/svg&gt;"/>
+            <column name="target" valueComputed="NULL"/>
+            <column name="module_code" valueComputed="NULL"/>
+            <column name="visible" valueNumeric="1"/>
+            <column name="status" valueNumeric="1"/>
+            <column name="show_order" valueNumeric="300"/>
+            <column name="standard_menu_id" valueComputed="NULL"/>
+            <column name="created_by" value="9999"/>
+            <column name="created_at" value="2026-01-01 00:00:00"/>
+            <column name="updated_by" value="9999"/>
+            <column name="updated_at" value="2026-01-01 00:00:00"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="deleted" valueNumeric="0"/>
+        </insert>
+
+        <insert tableName="t_menu">
+            <column name="id" value="019af73b800373d4b071925cf6eb8435"/>
+            <column name="tenant_id" valueComputed="NULL"/>
+            <column name="parent_id" value="019af73b800272c3af60814be5da7324"/>
+            <column name="type" value="ADMIN"/>
+            <column name="code" value="ADMIN_DICTIONARY_CATEGORY"/>
+            <column name="name" value="字典分类管理"/>
+            <column name="path" value="/system/dictionaries/categories"/>
+            <column name="component" value="system/dictionary/category/index"/>
+            <column name="icon" value="data:image/svg+xml,&lt;svg t='1796784825970' class='icon' viewBox='-51.2 -51.2 1126.4 1126.4' version='1.1' xmlns='http://www.w3.org/2000/svg' p-id='4902' width='200' height='200'&gt;&lt;path d='M832 0a64 64 0 0 1 63.701333 57.856l0.298667 6.144v405.418667a42.666667 42.666667 0 0 1-85.034667 4.992l-0.298666-4.992V85.333333h-682.666667v853.333334h298.666667a42.666667 42.666667 0 0 1 42.368 37.674666l0.298666 4.992a42.666667 42.666667 0 0 1-37.674666 42.368L426.666667 1024h-320a64 64 0 0 1-63.701334-57.856l-0.298666-6.144v-896a64 64 0 0 1 57.856-63.701333l6.144-0.298667h725.333333z' fill='%23ffffff' p-id='4903'&gt;&lt;/path&gt;&lt;path d='M746.666667 810.666667m-64 0a64 64 0 1 0 128 0 64 64 0 1 0-128 0Z' fill='%23ffffff' p-id='4904'&gt;&lt;/path&gt;&lt;path d='M867.626667 597.333333h-241.92l-119.978667 213.333334 119.978667 213.333333h241.92l119.978666-213.333333-119.978666-213.333334z m-49.92 85.333334l71.978666 128-72.021333 128H675.626667L603.605333 810.666667l71.978667-128h142.122667z' fill='%23ffffff' p-id='4905'&gt;&lt;/path&gt;&lt;path d='M85.333333 768m42.666667 0l256 0q42.666667 0 42.666667 42.666667l0 0q0 42.666667-42.666667 42.666666l-256 0q-42.666667 0-42.666667-42.666666l0 0q0-42.666667 42.666667-42.666667Z' fill='%23ffffff' p-id='4906'&gt;&lt;/path&gt;&lt;path d='M429.610667 250.453333a63.786667 63.786667 0 0 1 115.882666 0l90.666667 198.570667a42.666667 42.666667 0 1 1-77.653333 35.413333l-70.954667-155.434666-150.058667 328.704a42.666667 42.666667 0 0 1-51.882666 22.912l-4.693334-1.792a42.666667 42.666667 0 0 1-22.869333-51.882667l1.792-4.693333 169.770667-371.754667z' fill='%23ffffff' p-id='4907'&gt;&lt;/path&gt;&lt;path d='M298.666667 512m42.666666 0l128 0q42.666667 0 42.666667 42.666667l0 0q0 42.666667-42.666667 42.666666l-128 0q-42.666667 0-42.666666-42.666666l0 0q0-42.666667 42.666666-42.666667Z' fill='%23ffffff' p-id='4908'&gt;&lt;/path&gt;&lt;/svg&gt;"/>
+            <column name="target" valueComputed="NULL"/>
+            <column name="module_code" valueComputed="NULL"/>
+            <column name="visible" valueNumeric="1"/>
+            <column name="status" valueNumeric="1"/>
+            <column name="show_order" valueNumeric="100"/>
+            <column name="standard_menu_id" valueComputed="NULL"/>
+            <column name="created_by" value="9999"/>
+            <column name="created_at" value="2026-01-01 00:00:00"/>
+            <column name="updated_by" value="9999"/>
+            <column name="updated_at" value="2026-01-01 00:00:00"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="deleted" valueNumeric="0"/>
+        </insert>
+
+        <insert tableName="t_menu">
+            <column name="id" value="019af73b800474e58182a36d07fc9546"/>
+            <column name="tenant_id" valueComputed="NULL"/>
+            <column name="parent_id" value="019af73b800272c3af60814be5da7324"/>
+            <column name="type" value="ADMIN"/>
+            <column name="code" value="ADMIN_DICTIONARY"/>
+            <column name="name" value="字典项管理"/>
+            <column name="path" value="/system/dictionaries"/>
+            <column name="component" value="system/dictionary/index"/>
+            <column name="icon" value="data:image/svg+xml,&lt;svg t='1796784647348' class='icon' viewBox='-51.2 -51.2 1126.4 1126.4' version='1.1' xmlns='http://www.w3.org/2000/svg' p-id='14267' width='200' height='200'&gt;&lt;path d='M742.4 563.2v-38.4H832v38.4c44.8 12.8 83.2 32 108.8 64l32-19.2 51.2 76.8-32 19.2c6.4 19.2 12.8 44.8 12.8 64 0 25.6-6.4 44.8-12.8 64l32 19.2-51.2 76.8-32-19.2c-32 32-64 57.6-108.8 64v25.6h-89.6V960c-44.8-12.8-83.2-32-108.8-64l-32 19.2-51.2-76.8 32-6.4c-6.4-19.2-12.8-44.8-12.8-64 0-25.6 6.4-44.8 12.8-64l-32-19.2 51.2-64 32 19.2c32-51.2 64-70.4 108.8-76.8z m51.2 326.4c64 0 121.6-57.6 121.6-121.6s-57.6-121.6-121.6-121.6c-64 0-121.6 57.6-121.6 121.6s51.2 121.6 121.6 121.6z m0-57.6c-38.4 0-64-25.6-64-64s25.6-64 64-64 64 25.6 64 64c-6.4 38.4-32 64-64 64z m0 0' fill='%23ffffff' p-id='14268'&gt;&lt;/path&gt;&lt;path d='M832 38.4H121.6C51.2 38.4 0 96 0 160v710.4c0 64 51.2 121.6 121.6 121.6h486.4c-64-51.2-102.4-128-102.4-217.6 0-160 128-288 288-288 51.2 0 102.4 12.8 140.8 38.4 12.8-57.6 19.2-364.8 19.2-364.8 0-64-57.6-121.6-121.6-121.6zM288 640c-6.4 12.8-19.2 19.2-32 19.2H128c-12.8 0-25.6-6.4-32-19.2-6.4-12.8-6.4-25.6 0-38.4 0-12.8 19.2-19.2 32-19.2h128c12.8 0 25.6 6.4 32 19.2s12.8 32 0 38.4z m172.8-192c-12.8 6.4-25.6 19.2-38.4 19.2H128c-12.8 0-32-12.8-38.4-19.2-6.4-12.8-6.4-25.6 0-38.4 6.4-19.2 25.6-25.6 38.4-25.6h294.4c12.8 0 25.6 6.4 38.4 19.2 6.4 12.8 6.4 32 0 44.8z m409.6-166.4H76.8V160c0-19.2 19.2-38.4 38.4-38.4H832c19.2 0 38.4 19.2 38.4 38.4v121.6z' fill='%23ffffff' p-id='14269'&gt;&lt;/path&gt;&lt;/svg&gt;"/>
+            <column name="target" valueComputed="NULL"/>
+            <column name="module_code" valueComputed="NULL"/>
+            <column name="visible" valueNumeric="1"/>
+            <column name="status" valueNumeric="1"/>
+            <column name="show_order" valueNumeric="200"/>
+            <column name="standard_menu_id" valueComputed="NULL"/>
+            <column name="created_by" value="9999"/>
+            <column name="created_at" value="2026-01-01 00:00:00"/>
+            <column name="updated_by" value="9999"/>
+            <column name="updated_at" value="2026-01-01 00:00:00"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="deleted" valueNumeric="0"/>
+        </insert>
+
+        <insert tableName="t_menu">
+            <column name="id" value="019af73b800575f69293b47e180da657"/>
+            <column name="tenant_id" valueComputed="NULL"/>
+            <column name="parent_id" valueComputed="NULL"/>
+            <column name="type" value="ADMIN"/>
+            <column name="code" value="ADMIN_TENANT"/>
+            <column name="name" value="租户管理"/>
+            <column name="path" value="/system/tenants"/>
+            <column name="component" value="system/tenant/index"/>
+            <column name="icon" value="data:image/svg+xml,&lt;svg t='1796785495905' class='icon' viewBox='-51.2 -51.2 1126.4 1126.4' version='1.1' xmlns='http://www.w3.org/2000/svg' p-id='32097' width='200' height='200'&gt;&lt;path d='M489.26607 5.565217c12.36715-7.42029 27.826087-7.42029 40.193237 0l443.980676 268.985508c11.748792 6.801932 18.550725 19.78744 18.550725 32.772946v387.091788c0 21.642512-17.31401 38.338164-38.338165 38.338164-21.642512 0-38.338164-17.31401-38.338164-38.338164V328.966184L509.671867 84.096618 104.029355 328.966184v617.73913h810.048309l0.618358-95.845411c0-21.642512 17.31401-38.338164 38.956521-38.338164s38.338164 17.31401 38.338165 38.956522l-0.618358 134.183575c0 21.024155-17.31401 38.338164-38.338164 38.338164H65.072833c-21.642512 0-38.338164-17.31401-38.338164-38.338164V307.323671c0-13.603865 6.801932-25.971014 18.550725-33.391304L489.26607 5.565217zM509.05351 270.222222c84.096618 0 152.115942 68.019324 152.115942 152.115942 0 40.811594-16.695652 79.768116-45.758454 108.830918 91.516908 41.429952 150.26087 132.94686 150.260869 233.120773v9.275362c0 21.024155-17.31401 37.719807-37.719807 37.719807H290.773316c-21.024155 0-37.719807-17.31401-37.719806-37.719807v-9.275362c0-103.884058 61.217391-192.927536 149.642512-233.120773-59.980676-58.743961-60.599034-154.589372-1.855073-214.570048 28.444444-29.681159 67.400966-45.758454 108.212561-46.376812z m0 313.507247c-88.425121 0-163.864734 64.309179-178.086957 152.115942h356.173913c-14.222222-87.806763-89.661836-152.115942-178.086956-152.115942z m0-237.449276c-42.048309 0-76.057971 34.009662-76.057971 76.057971 0 42.048309 34.009662 76.057971 76.057971 76.057971 42.048309 0 76.057971-34.009662 76.057971-76.057971S551.101819 346.280193 509.05351 346.280193z' p-id='32098' fill='%23ffffff'&gt;&lt;/path&gt;&lt;/svg&gt;"/>
+            <column name="target" valueComputed="NULL"/>
+            <column name="module_code" valueComputed="NULL"/>
+            <column name="visible" valueNumeric="1"/>
+            <column name="status" valueNumeric="1"/>
+            <column name="show_order" valueNumeric="400"/>
+            <column name="standard_menu_id" valueComputed="NULL"/>
+            <column name="created_by" value="9999"/>
+            <column name="created_at" value="2026-01-01 00:00:00"/>
+            <column name="updated_by" value="9999"/>
+            <column name="updated_at" value="2026-01-01 00:00:00"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="deleted" valueNumeric="0"/>
+        </insert>
+    </changeSet>
+
+</databaseChangeLog>
