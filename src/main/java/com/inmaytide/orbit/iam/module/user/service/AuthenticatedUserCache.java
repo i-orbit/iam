@@ -39,16 +39,26 @@ public class AuthenticatedUserCache {
         }
 
         String key;
+        String json;
         try {
             var generations = redis.opsForValue().multiGet(List.of(tenantGeneration(tenantId), userGeneration(userId)));
             key = PREFIX + "value:" + tenantId + ":" + userId + ":" + generation(generations.get(0)) + ":" + generation(generations.get(1));
-            String json = redis.opsForValue().get(key);
-            if (json != null) {
-                return Optional.of(objectMapper.readValue(json, Snapshot.class).toUser());
-            }
+            json = redis.opsForValue().get(key);
         } catch (RuntimeException error) {
             log.warn("读取当前用户缓存失败，回源数据库", error);
             return loader.get();
+        }
+
+        if (json != null) {
+            try {
+                Snapshot snapshot = objectMapper.readValue(json, Snapshot.class);
+                // Only the authoritative loader can recover a missing privilege flag.
+                if (snapshot != null && snapshot.tenantAdministrator() != null) {
+                    return Optional.of(snapshot.toUser());
+                }
+            } catch (RuntimeException error) {
+                log.debug("Invalid authenticated user cache entry; reloading from the source", error);
+            }
         }
 
         Optional<AuthenticatedUser> user = loader.get();
@@ -104,7 +114,7 @@ public class AuthenticatedUserCache {
     }
 
     private record Snapshot(String id, String tenantId, String username, String name, String avatar,
-                            String phone, String email, Integer status, boolean tenantAdministrator,
+                            String phone, String email, Integer status, Boolean tenantAdministrator,
                             Set<String> roleCodes,
                             Set<String> permissionCodes, Set<String> organizationIds, Set<String> areaIds) {
 
