@@ -1,7 +1,7 @@
 package com.inmaytide.orbit.iam.module.tenant.controller;
 
 import com.inmaytide.orbit.framework.core.domain.dto.PageResult;
-import com.inmaytide.orbit.framework.core.domain.group.Update;
+import com.inmaytide.orbit.framework.core.domain.ValidationGroups.Update;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
 import com.inmaytide.orbit.framework.log.OperationType;
 import com.inmaytide.orbit.framework.log.annotation.OperationLog;

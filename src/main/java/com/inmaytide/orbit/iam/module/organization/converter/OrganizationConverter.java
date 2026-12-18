@@ -24,7 +24,7 @@ public interface OrganizationConverter {
     @Named("toTreeNode")
     default TreeNode<OrganizationVO> toTreeNode(Organization organization, EffectiveDataScope access) {
         OrganizationVO vo = this.toVO(organization);
-        boolean isAuthorized = access.isAuthorizedOrganization(organization.summarize());
+        boolean isAuthorized = access.canAccessOrganization(organization.summarize());
         return toTreeNode(vo, isAuthorized);
     }
 

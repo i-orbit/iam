@@ -29,7 +29,6 @@ import com.inmaytide.orbit.iam.module.user.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -86,12 +85,12 @@ public class OrganizationServiceImpl implements OrganizationService {
         EffectiveDataScope access = userService.getCurrentAuthenticatedUser()
                 .map(AuthenticatedUser::getEffectiveDataScope)
                 .orElseThrow(() -> new ProblemDetailsException(SecurityErrorCode.AUTHENTICATION_REQUIRED));
-        if (!access.isTenantAdministrator() && CollectionUtils.isEmpty(access.getOrganizationIds())) {
+        if (!access.tenantAdministrator() && CollectionUtils.isEmpty(access.organizationIds())) {
             return List.of();
         }
         List<Organization> organizations = repository.selectList(
                 Wrappers.<Organization>lambdaQuery()
-                        .eq(Organization::getTenantId, access.getTenantId())
+                        .eq(Organization::getTenantId, access.tenantId())
                         .orderByAsc(Organization::getShowOrder, Organization::getName, Organization::getId)
         );
 
@@ -140,7 +139,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         EffectiveDataScope access = userService.getCurrentAuthenticatedUser()
                 .map(AuthenticatedUser::getEffectiveDataScope)
                 .orElseThrow(() -> new ProblemDetailsException(SecurityErrorCode.AUTHENTICATION_REQUIRED));
-        if (!access.isAuthorizedOrganization(inst.summarize())) {
+        if (!access.canAccessOrganization(inst.summarize())) {
             throw new ProblemDetailsException(CommonErrorCode.ACCESS_DENIED);
         }
         return converter.toVO(inst);
@@ -155,11 +154,11 @@ public class OrganizationServiceImpl implements OrganizationService {
         EffectiveDataScope access = userService.getCurrentAuthenticatedUser()
                 .map(AuthenticatedUser::getEffectiveDataScope)
                 .orElseThrow(() -> new ProblemDetailsException(SecurityErrorCode.AUTHENTICATION_REQUIRED));
-        tenantService.lock(access.getTenantId());
+        tenantService.lock(access.tenantId());
         Organization organization = new Organization();
-        organization.setTenantId(access.getTenantId());
+        organization.setTenantId(access.tenantId());
         String parentId = StringUtils.strip(request.parentId());
-        if (!StringUtils.isNotBlank(parentId)) {
+        if (StringUtils.isNotBlank(parentId)) {
             organization.setParentId(requireManaged(parentId, access).getId());
         }
         apply(organization, request);
@@ -168,7 +167,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (repository.insert(organization) != 1) {
             throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "组织创建失败，请重试");
         }
-        authenticatedUserCache.invalidateTenantAfterCommit(access.getTenantId());
+        authenticatedUserCache.invalidateTenantAfterCommit(access.tenantId());
         return converter.toVO(organization);
     }
 
@@ -181,7 +180,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         EffectiveDataScope access = userService.getCurrentAuthenticatedUser()
                 .map(AuthenticatedUser::getEffectiveDataScope)
                 .orElseThrow(() -> new ProblemDetailsException(SecurityErrorCode.AUTHENTICATION_REQUIRED));
-        tenantService.lock(access.getTenantId());
+        tenantService.lock(access.tenantId());
         Organization organization = requireManaged(id, access);
         if (request.parentId() != null && !Objects.equals(StringUtils.strip(request.parentId()), StringUtils.strip(organization.getParentId()))) {
             throw new ProblemDetailsException(CommonErrorCode.INVALID_PARAMETER, "编辑组织时不能更改上级组织");
@@ -192,7 +191,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (repository.updateById(organization) != 1) {
             throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "组织信息已变更，请重试");
         }
-        authenticatedUserCache.invalidateTenantAfterCommit(access.getTenantId());
+        authenticatedUserCache.invalidateTenantAfterCommit(access.tenantId());
         return converter.toVO(organization);
     }
 
@@ -205,13 +204,13 @@ public class OrganizationServiceImpl implements OrganizationService {
         EffectiveDataScope access = userService.getCurrentAuthenticatedUser()
                 .map(AuthenticatedUser::getEffectiveDataScope)
                 .orElseThrow(() -> new ProblemDetailsException(SecurityErrorCode.AUTHENTICATION_REQUIRED));
-        tenantService.lock(access.getTenantId());
+        tenantService.lock(access.tenantId());
         requireManaged(id, access);
-        Organization organization = repository.selectOne(Wrappers.<Organization>lambdaQuery().eq(Organization::getTenantId, access.getTenantId()).eq(Organization::getId, id).last("FOR UPDATE"));
-        if (repository.exists(Wrappers.<Organization>lambdaQuery().eq(Organization::getTenantId, access.getTenantId()).eq(Organization::getParentId, id))) {
+        Organization organization = repository.selectOne(Wrappers.<Organization>lambdaQuery().eq(Organization::getTenantId, access.tenantId()).eq(Organization::getId, id).last("FOR UPDATE"));
+        if (repository.exists(Wrappers.<Organization>lambdaQuery().eq(Organization::getTenantId, access.tenantId()).eq(Organization::getParentId, id))) {
             throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "请先处理下级组织");
         }
-        if (repository.hasReferences(id, access.getTenantId())) {
+        if (repository.hasReferences(id, access.tenantId())) {
             throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "该组织仍关联用户、角色或区域，请先解除关联");
         }
         if (repository.deleteById(organization) != 1) {
@@ -220,7 +219,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (coverFileId(organization.getCover()) != null) {
             fileReferences.set(organization.getTenantId(), "ORGANIZATION", organization.getId(), "COVER", "DEFAULT", null);
         }
-        authenticatedUserCache.invalidateTenantAfterCommit(access.getTenantId());
+        authenticatedUserCache.invalidateTenantAfterCommit(access.tenantId());
         return AffectedResult.of(1);
     }
 
@@ -231,13 +230,13 @@ public class OrganizationServiceImpl implements OrganizationService {
     private Organization requireManaged(String id, EffectiveDataScope access) {
         Organization organization = repository.selectOne(
                 Wrappers.<Organization>lambdaQuery()
-                        .eq(Organization::getTenantId, access.getTenantId())
+                        .eq(Organization::getTenantId, access.tenantId())
                         .eq(Organization::getId, id)
         );
         if (organization == null) {
             throw new ProblemDetailsException(ErrorCode.ORGANIZATION_NOT_FOUND, "未找到ID为[%s]的组织信息".formatted(id));
         }
-        if (!access.isAuthorizedOrganization(organization.summarize())) {
+        if (!access.canAccessOrganization(organization.summarize())) {
             throw new ProblemDetailsException(CommonErrorCode.ACCESS_DENIED);
         }
         return organization;
@@ -256,7 +255,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             }
             ids.add(node.getId());
             String parentId = StringUtils.strip(node.getParentId());
-            node = parentId.isEmpty() ? null : repository.selectOne(Wrappers.<Organization>lambdaQuery().eq(Organization::getTenantId, access.getTenantId()).eq(Organization::getId, parentId));
+            node = parentId.isEmpty() ? null : repository.selectOne(Wrappers.<Organization>lambdaQuery().eq(Organization::getTenantId, access.tenantId()).eq(Organization::getId, parentId));
         }
         String path = "/" + String.join("/", ids.reversed());
         if (path.length() > 512) {

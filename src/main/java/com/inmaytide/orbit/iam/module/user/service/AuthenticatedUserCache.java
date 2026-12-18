@@ -112,7 +112,7 @@ public class AuthenticatedUserCache {
             return new Snapshot(user.getId(), user.getTenantId(), user.getUsername(), user.getName(),
                     user.getAvatar(), user.getPhone(), user.getEmail(), user.getStatus(), user.isTenantAdministrator(),
                     user.getRoleCodes(), user.getPermissionCodes(),
-                    user.getEffectiveDataScope().getOrganizationIds(), user.getEffectiveDataScope().getAreaIds());
+                    user.getEffectiveDataScope().organizationIds(), user.getEffectiveDataScope().areaIds());
         }
 
         private AuthenticatedUser toUser() {

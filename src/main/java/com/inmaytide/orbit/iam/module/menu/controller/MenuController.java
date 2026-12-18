@@ -2,7 +2,7 @@ package com.inmaytide.orbit.iam.module.menu.controller;
 
 import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
 import com.inmaytide.orbit.framework.core.domain.dto.TreeNode;
-import com.inmaytide.orbit.framework.core.domain.group.Update;
+import com.inmaytide.orbit.framework.core.domain.ValidationGroups.Update;
 import com.inmaytide.orbit.framework.log.OperationType;
 import com.inmaytide.orbit.framework.log.annotation.OperationLog;
 import com.inmaytide.orbit.iam.module.menu.domain.CreateOrUpdateMenuRequest;

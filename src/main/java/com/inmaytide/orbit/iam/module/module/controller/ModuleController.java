@@ -1,7 +1,7 @@
 package com.inmaytide.orbit.iam.module.module.controller;
 
+import com.inmaytide.orbit.framework.core.domain.ValidationGroups;
 import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
-import com.inmaytide.orbit.framework.core.domain.group.Update;
 import com.inmaytide.orbit.framework.log.OperationType;
 import com.inmaytide.orbit.framework.log.annotation.OperationLog;
 import com.inmaytide.orbit.iam.module.module.domain.CreateOrUpdateModuleRequest;
@@ -60,7 +60,7 @@ public class ModuleController {
     @PutMapping
     @Operation(summary = "修改功能模块")
     @OperationLog(operationType = OperationType.UPDATE, resourceType = ModuleService.RESOURCE_TYPE)
-    public ModuleVO update(@RequestBody @Validated(Update.class) CreateOrUpdateModuleRequest request) {
+    public ModuleVO update(@RequestBody @Validated(ValidationGroups.Update.class) CreateOrUpdateModuleRequest request) {
         return service.update(request);
     }
 

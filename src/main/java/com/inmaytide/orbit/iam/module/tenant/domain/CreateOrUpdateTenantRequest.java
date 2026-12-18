@@ -1,6 +1,6 @@
 package com.inmaytide.orbit.iam.module.tenant.domain;
 
-import com.inmaytide.orbit.framework.core.domain.group.Update;
+import com.inmaytide.orbit.framework.core.domain.ValidationGroups.Update;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
