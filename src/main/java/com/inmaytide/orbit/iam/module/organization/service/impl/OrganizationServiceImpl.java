@@ -2,6 +2,7 @@ package com.inmaytide.orbit.iam.module.organization.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.incrementer.IdentifierGenerator;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.inmaytide.orbit.framework.core.domain.AuthenticatedUser;
@@ -71,6 +72,8 @@ public class OrganizationServiceImpl implements OrganizationService {
     private final ObjectProvider<OrganizationService> self;
 
     private final CacheManager cacheManager;
+
+    private final IdentifierGenerator identifierGenerator;
 
     @Override
     @Cacheable(cacheNames = ORGANIZATION_CACHE, key = "#tenantId",
@@ -188,11 +191,13 @@ public class OrganizationServiceImpl implements OrganizationService {
             organization.setParentId(requireManaged(parentId, access).getId());
         }
         apply(organization, request);
+        // The materialized path needs the ID before MyBatis can assign it on insert.
+        organization.setId(identifierGenerator.nextUUID(organization));
         organization.setPath(buildPath(organization, access));
-        syncCoverReference(organization, null);
         if (repository.insert(organization) != 1) {
             throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "组织创建失败，请重试");
         }
+        syncCoverReference(organization, null);
         evictOrganizationCacheAfterCommit(access.tenantId());
         authenticatedUserCache.invalidateTenantAfterCommit(access.tenantId());
         return converter.toVO(organization);
