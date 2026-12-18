@@ -1,5 +1,6 @@
 package com.inmaytide.orbit.iam.module.organization.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
@@ -29,6 +30,8 @@ import com.inmaytide.orbit.iam.module.user.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,6 +60,24 @@ public class OrganizationServiceImpl implements OrganizationService {
     private final OrganizationConverter converter;
 
     private final UserService userService;
+
+    private final ObjectProvider<OrganizationService> self;
+
+    @Override
+    @Cacheable(cacheNames = "orbit:organization:all", key = "#tenantId")
+    public List<Organization> allOfTenant(String tenantId) {
+        Wrapper<Organization> wrapper = Wrappers.lambdaQuery(Organization.class)
+                .eq(Organization::getTenantId, tenantId)
+                .orderByAsc(Organization::getShowOrder, Organization::getCode);
+        return repository.selectList(wrapper);
+    }
+
+    private Organization get(String tenantId, String id) {
+        return self.getObject().allOfTenant(tenantId)
+                .stream().filter(e -> Objects.equals(id, e.getId()))
+                .findFirst()
+                .orElse(null);
+    }
 
     @Override
     public List<String> listAuthorizedIdsByUserId(String userId) {
@@ -88,11 +109,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (!access.tenantAdministrator() && CollectionUtils.isEmpty(access.organizationIds())) {
             return List.of();
         }
-        List<Organization> organizations = repository.selectList(
-                Wrappers.<Organization>lambdaQuery()
-                        .eq(Organization::getTenantId, access.tenantId())
-                        .orderByAsc(Organization::getShowOrder, Organization::getName, Organization::getId)
-        );
+        List<Organization> organizations = self.getObject().allOfTenant(access.tenantId());
 
         Map<String, TreeNode<OrganizationVO>> allNodes = organizations.stream().collect(Collectors.toMap(Entity::getId, e -> converter.toTreeNode(e, access)));
         List<TreeNode<OrganizationVO>> res = new ArrayList<>();
@@ -228,11 +245,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      * Loads the supplied organization in the current tenant and enforces management scope.
      */
     private Organization requireManaged(String id, EffectiveDataScope access) {
-        Organization organization = repository.selectOne(
-                Wrappers.<Organization>lambdaQuery()
-                        .eq(Organization::getTenantId, access.tenantId())
-                        .eq(Organization::getId, id)
-        );
+        Organization organization = get(access.tenantId(), id);
         if (organization == null) {
             throw new ProblemDetailsException(ErrorCode.ORGANIZATION_NOT_FOUND, "未找到ID为[%s]的组织信息".formatted(id));
         }
@@ -255,7 +268,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             }
             ids.add(node.getId());
             String parentId = StringUtils.strip(node.getParentId());
-            node = parentId.isEmpty() ? null : repository.selectOne(Wrappers.<Organization>lambdaQuery().eq(Organization::getTenantId, access.tenantId()).eq(Organization::getId, parentId));
+            node = StringUtils.isBlank(parentId) ? null : get(access.tenantId(), parentId);
         }
         String path = "/" + String.join("/", ids.reversed());
         if (path.length() > 512) {
