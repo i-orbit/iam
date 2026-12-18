@@ -30,6 +30,7 @@ import com.inmaytide.orbit.iam.module.user.repository.UserRepository;
 import com.inmaytide.orbit.iam.module.user.service.AuthenticatedUserCache;
 import com.inmaytide.orbit.iam.module.user.service.UserService;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.context.annotation.Primary;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -282,12 +283,13 @@ public class UserServiceImpl implements UserService {
                     authenticatedUser.setStatus(user.getStatus());
                     authenticatedUser.setRoleCodes(repository.findRoleCodes(user.getId(), user.getTenantId()));
                     authenticatedUser.setPermissionCodes((repository.findPermissionCodes(user.getId(), user.getTenantId())));
+                    authenticatedUser.setTenantAdministrator(CollectionUtils.containsAny(authenticatedUser.getRoleCodes(), SecurityUtils.ROLE_TENANT_ADMIN));
 
                     var effectiveDataScope = EffectiveDataScope.builder()
                             .organizationIds(organizationIds)
                             .areaIds(areaIds)
                             .tenantId(user.getTenantId())
-                            .tenantAdministrator(true)
+                            .tenantAdministrator(authenticatedUser.isTenantAdministrator())
                             .build();
                     authenticatedUser.setEffectiveDataScope(effectiveDataScope);
                     return authenticatedUser;
