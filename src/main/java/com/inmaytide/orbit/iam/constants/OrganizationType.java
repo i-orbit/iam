@@ -10,7 +10,7 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public enum OrganizationType {
-    
+
     GROUP(1, "集团"),
     COMPANY(2, "公司"),
     FACTORY(3, "工厂"),

@@ -35,8 +35,7 @@ public class CacheConfiguration implements CachingConfigurer {
         var serializer = new JacksonJsonRedisSerializer<List<Organization>>(objectMapper, listType);
         var organizationCache = RedisCacheConfiguration.defaultCacheConfig()
                 .serializeValuesWith(SerializationPair.fromSerializer(serializer))
-                .disableCachingNullValues()
-                .entryTtl(Duration.ofMinutes(5));
+                .disableCachingNullValues();
         return RedisCacheManager.builder(connectionFactory)
                 .withCacheConfiguration(ORGANIZATION_CACHE, organizationCache)
                 .disableCreateOnMissingCache()

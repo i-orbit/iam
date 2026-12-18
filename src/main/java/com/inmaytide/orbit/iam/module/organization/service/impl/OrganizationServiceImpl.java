@@ -76,8 +76,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     private final IdentifierGenerator identifierGenerator;
 
     @Override
-    @Cacheable(cacheNames = ORGANIZATION_CACHE, key = "#tenantId",
-            condition = "!T(org.springframework.transaction.support.TransactionSynchronizationManager).isActualTransactionActive()")
+    @Cacheable(cacheNames = ORGANIZATION_CACHE, key = "#tenantId", condition = "!T(org.springframework.transaction.support.TransactionSynchronizationManager).isActualTransactionActive()")
     public List<Organization> allOfTenant(String tenantId) {
         Wrapper<Organization> wrapper = Wrappers.lambdaQuery(Organization.class)
                 .eq(Organization::getTenantId, tenantId)
