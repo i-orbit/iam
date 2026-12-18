@@ -28,16 +28,22 @@ import com.inmaytide.orbit.iam.module.tenant.support.TenantScope;
 import com.inmaytide.orbit.iam.module.user.service.AuthenticatedUserCache;
 import com.inmaytide.orbit.iam.module.user.service.UserService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.*;
 import java.util.stream.Collectors;
+
+import static com.inmaytide.orbit.iam.configuration.CacheConfiguration.ORGANIZATION_CACHE;
 
 /**
  * @author inmaytide
@@ -45,6 +51,7 @@ import java.util.stream.Collectors;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class OrganizationServiceImpl implements OrganizationService {
 
     private final OrganizationRepository repository;
@@ -63,8 +70,11 @@ public class OrganizationServiceImpl implements OrganizationService {
 
     private final ObjectProvider<OrganizationService> self;
 
+    private final CacheManager cacheManager;
+
     @Override
-    @Cacheable(cacheNames = "orbit:organization:all", key = "#tenantId")
+    @Cacheable(cacheNames = ORGANIZATION_CACHE, key = "#tenantId",
+            condition = "!T(org.springframework.transaction.support.TransactionSynchronizationManager).isActualTransactionActive()")
     public List<Organization> allOfTenant(String tenantId) {
         Wrapper<Organization> wrapper = Wrappers.lambdaQuery(Organization.class)
                 .eq(Organization::getTenantId, tenantId)
@@ -73,10 +83,9 @@ public class OrganizationServiceImpl implements OrganizationService {
     }
 
     private Organization get(String tenantId, String id) {
-        return self.getObject().allOfTenant(tenantId)
-                .stream().filter(e -> Objects.equals(id, e.getId()))
-                .findFirst()
-                .orElse(null);
+        return repository.selectOne(Wrappers.<Organization>lambdaQuery()
+                .eq(Organization::getTenantId, tenantId)
+                .eq(Organization::getId, id));
     }
 
     @Override
@@ -184,6 +193,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (repository.insert(organization) != 1) {
             throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "组织创建失败，请重试");
         }
+        evictOrganizationCacheAfterCommit(access.tenantId());
         authenticatedUserCache.invalidateTenantAfterCommit(access.tenantId());
         return converter.toVO(organization);
     }
@@ -208,6 +218,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (repository.updateById(organization) != 1) {
             throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "组织信息已变更，请重试");
         }
+        evictOrganizationCacheAfterCommit(access.tenantId());
         authenticatedUserCache.invalidateTenantAfterCommit(access.tenantId());
         return converter.toVO(organization);
     }
@@ -236,10 +247,28 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (coverFileId(organization.getCover()) != null) {
             fileReferences.set(organization.getTenantId(), "ORGANIZATION", organization.getId(), "COVER", "DEFAULT", null);
         }
+        evictOrganizationCacheAfterCommit(access.tenantId());
         authenticatedUserCache.invalidateTenantAfterCommit(access.tenantId());
         return AffectedResult.of(1);
     }
 
+
+    /**
+     * Evicts the tenant's organization list only after its database write commits.
+     * @param tenantId The tenant whose organization data changed.
+     */
+    private void evictOrganizationCacheAfterCommit(String tenantId) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    Objects.requireNonNull(cacheManager.getCache(ORGANIZATION_CACHE)).evict(tenantId);
+                } catch (RuntimeException error) {
+                    log.warn("Failed to evict organization cache for tenant {}", tenantId, error);
+                }
+            }
+        });
+    }
 
     /**
      * Loads the supplied organization in the current tenant and enforces management scope.
