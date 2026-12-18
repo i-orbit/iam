@@ -31,7 +31,8 @@ public class Oauth2ResourceServerConfiguration extends OAuth2ResourceServerConfi
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) {
         Customizer<AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry> authorizeHttpRequestsCustomizer = authorize -> {
-            authorize.requestMatchers(OPENAPI_WHITELIST).permitAll()
+            authorize.requestMatchers(HttpMethod.GET, "/").permitAll()
+                    .requestMatchers(OPENAPI_WHITELIST).permitAll()
                     .anyRequest().authenticated();
         };
         return super.configure(http).authorizeHttpRequests(authorizeHttpRequestsCustomizer).build();
