@@ -113,16 +113,38 @@ public class AuthenticatedUserCache {
         return PREFIX + "user-generation:" + userId;
     }
 
-    private record Snapshot(String id, String tenantId, String username, String name, String avatar,
-                            String phone, String email, Integer status, Boolean tenantAdministrator,
-                            Set<String> roleCodes,
-                            Set<String> permissionCodes, Set<String> organizationIds, Set<String> areaIds) {
+    private record Snapshot(
+            String id,
+            String tenantId,
+            String username,
+            String name,
+            String avatar,
+            String phone,
+            String email,
+            Integer status,
+            Boolean tenantAdministrator,
+            Set<String> roleCodes,
+            Set<String> permissionCodes,
+            Set<String> organizationIds,
+            Set<String> areaIds
+    ) {
 
         private static Snapshot from(AuthenticatedUser user) {
-            return new Snapshot(user.getId(), user.getTenantId(), user.getUsername(), user.getName(),
-                    user.getAvatar(), user.getPhone(), user.getEmail(), user.getStatus(), user.isTenantAdministrator(),
-                    user.getRoleCodes(), user.getPermissionCodes(),
-                    user.getEffectiveDataScope().organizationIds(), user.getEffectiveDataScope().areaIds());
+            return new Snapshot(
+                    user.getId(),
+                    user.getTenantId(),
+                    user.getUsername(),
+                    user.getName(),
+                    user.getAvatar(),
+                    user.getPhone(),
+                    user.getEmail(),
+                    user.getStatus(),
+                    user.isTenantAdministrator(),
+                    user.getRoleCodes(),
+                    user.getPermissionCodes(),
+                    user.getEffectiveDataScope().organizationIds(),
+                    user.getEffectiveDataScope().areaIds()
+            );
         }
 
         private AuthenticatedUser toUser() {
