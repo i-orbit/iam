@@ -17,10 +17,13 @@
             <column name="short_name" type="varchar(64)" remarks="组织简称"/>
             <column name="type" type="int" remarks="组织类型"/>
             <column name="status" type="int" remarks="状态"/>
+            <column name="contact" type="varchar(64)" remarks="联系人"/>
+            <column name="leader" type="varchar(64)" remarks="负责人"/>
             <column name="cover" type="varchar(512)" remarks="鸟瞰图存储地址"/>
             <column name="address" type="varchar(512)" remarks="组织地址"/>
             <column name="description" type="varchar(512)" remarks="组织介绍"/>
             <column name="path" type="varchar(512)" remarks="节点路径"/>
+            <column name="show_order" type="int" remarks="排序字段"/>
             <column name="created_by" type="varchar(64)" remarks="创建人"/>
             <column name="created_at" type="timestamp" defaultValueDate="now()" remarks="创建时间">
                 <constraints nullable="false"/>
@@ -36,24 +39,6 @@
                 <constraints nullable="false"/>
             </column>
         </createTable>
-    </changeSet>
-
-    <changeSet id="002-add-organization-show-order" author="inmaytide">
-        <preConditions onFail="MARK_RAN">
-            <not>
-                <columnExists tableName="t_organization" columnName="show_order"/>
-            </not>
-        </preConditions>
-        <addColumn tableName="t_organization">
-            <column name="show_order" type="int" remarks="排序字段"/>
-        </addColumn>
-    </changeSet>
-
-    <changeSet id="003-add-organization-contact-fields" author="inmaytide">
-        <addColumn tableName="t_organization">
-            <column name="contact" type="varchar(64)" remarks="联系人"/>
-            <column name="leader" type="varchar(64)" remarks="负责人"/>
-        </addColumn>
     </changeSet>
 
 </databaseChangeLog>
