@@ -243,7 +243,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "请先处理下级组织");
         }
         if (repository.hasReferences(id, access.tenantId())) {
-            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "该组织仍关联用户、角色或区域，请先解除关联");
+            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "该组织仍关联用户、角色、岗位或区域，请先解除关联");
         }
         if (repository.deleteById(organization) != 1) {
             throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "组织信息已变更，请重试");

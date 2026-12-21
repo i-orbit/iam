@@ -21,6 +21,7 @@ public interface OrganizationRepository extends BaseMapper<Organization> {
             or exists(select 1 from t_role_organization relation join t_role r on r.id = relation.role_id and r.deleted = 0 and r.tenant_id = #{tenantId} where relation.organization_id = #{id})
             or exists(select 1 from t_role r where r.organization_id = #{id} and r.deleted = 0 and r.tenant_id = #{tenantId})
             or exists(select 1 from t_area a where a.organization_id = #{id} and a.deleted = 0 and a.tenant_id = #{tenantId})
+            or exists(select 1 from t_position p where p.organization_id = #{id} and p.tenant_id = #{tenantId} and p.deleted = 0)
             """)
     boolean hasReferences(@Param("id") String id, @Param("tenantId") String tenantId);
 

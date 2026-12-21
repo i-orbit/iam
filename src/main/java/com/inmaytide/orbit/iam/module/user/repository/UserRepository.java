@@ -15,6 +15,21 @@ import java.util.Set;
 @Mapper
 public interface UserRepository extends BaseMapper<User> {
 
+    record Assignment(String id, String name, Integer defaulted) {}
+
+    /** Returns the user's non-deleted positions in the requested tenant, default first. */
+    @Select("""
+            select p.id, p.name, up.defaulted from t_user_position up
+            join t_position p on p.id = up.position_id and p.deleted = 0
+            where up.user_id = #{userId} and p.tenant_id = #{tenantId}
+            order by up.defaulted desc, p.name, p.id
+            """)
+    List<Assignment> findPositions(@Param("userId") String userId, @Param("tenantId") String tenantId);
+
+    /** Clears assignments for the deleted user and returns the affected count. */
+    @Delete("delete from t_user_position where user_id = #{userId}")
+    int deletePositions(@Param("userId") String userId);
+
     @Select("""
             SELECT id FROM t_user
             WHERE deleted = 0 AND (username IN (#{phone}, #{email}) OR employee_number IN (#{phone}, #{email})

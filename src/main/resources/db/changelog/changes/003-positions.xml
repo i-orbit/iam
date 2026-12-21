@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="003-positions" author="orbit">
+        <createTable tableName="t_position" remarks="Positions">
+            <column name="id" type="varchar(32)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="tenant_id" type="varchar(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="organization_id" type="varchar(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="code" type="varchar(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="name" type="varchar(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="responsibilities" type="varchar(2000)"/>
+            <column name="description" type="varchar(512)"/>
+            <column name="created_by" type="varchar(32)"/>
+            <column name="created_at" type="timestamp" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_by" type="varchar(32)"/>
+            <column name="updated_at" type="timestamp" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="int" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deleted" type="int" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createIndex tableName="t_position" indexName="idx_position_tenant_code">
+            <column name="tenant_id"/>
+            <column name="code"/>
+        </createIndex>
+        <createIndex tableName="t_user_position" indexName="idx_user_position_position">
+            <column name="position_id"/>
+        </createIndex>
+        <insert tableName="t_standard_menu">
+            <column name="id" value="abcffb545e81420cae0793908d654a72"/>
+            <column name="module_code" value="BASIC_CONFIGURATION"/>
+            <column name="parent_id" value="fa6a3038d6662adbf6fc8bad8957c9f3"/>
+            <column name="code" value="BASIC_POSITION"/>
+            <column name="name" value="岗位管理"/>
+            <column name="path" value="/system/positions"/>
+            <column name="show_order" valueNumeric="35"/>
+        </insert>
+        <!-- Existing tenants already have their own copies of the standard menu. -->
+        <sql dbms="mysql">
+            insert into t_menu (id, tenant_id, parent_id, type, code, name, path, module_code,
+                                visible, status, show_order, standard_menu_id)
+            select replace(uuid(), '-', ''), a.tenant_id, a.parent_id, a.type, s.code, s.name, s.path,
+                   s.module_code, a.visible, a.status, s.show_order, s.id
+            from t_menu a join t_standard_menu s on s.code = 'BASIC_POSITION'
+            left join t_menu existing on existing.tenant_id = a.tenant_id and existing.deleted = 0
+                and (existing.code = s.code or existing.path = s.path)
+            where a.standard_menu_id = 'ee7aae14b38d4bdb1d415acbaefacf82'
+                and a.deleted = 0 and a.type = 'NORMAL' and existing.id is null
+        </sql>
+    </changeSet>
+</databaseChangeLog>

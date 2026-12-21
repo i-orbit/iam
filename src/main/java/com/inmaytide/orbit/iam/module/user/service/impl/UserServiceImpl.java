@@ -97,6 +97,12 @@ public class UserServiceImpl implements UserService {
         res.setEmploymentStatusShowValue(dictionaryShowValues.get(user.getEmploymentStatus()));
         List<EntitySummary> organizations = repository.findOrganizationsByUserId(id);
         res.setOrganizations(organizations);
+        var assignments = repository.findPositions(id, user.getTenantId());
+        res.setPositions(assignments.stream()
+                .map(item -> new EntitySummary(item.id(), user.getTenantId(), item.name())).toList());
+        if (!assignments.isEmpty() && Integer.valueOf(1).equals(assignments.getFirst().defaulted())) {
+            res.setPrimaryPosition(res.getPositions().getFirst());
+        }
         List<EntitySummary> roles = repository.findRoles(id, user.getTenantId());
         res.setRoles(roles);
         res.setManaged(roles.stream().noneMatch(role -> Role.TENANT_ADMIN_ID.equals(role.getId()))
@@ -179,6 +185,7 @@ public class UserServiceImpl implements UserService {
             }
             repository.deleteRoles(id);
             repository.deleteGroupMemberships(id);
+            repository.deletePositions(id);
             authenticatedUserCache.invalidateUserAfterCommit(id);
             count++;
         }
