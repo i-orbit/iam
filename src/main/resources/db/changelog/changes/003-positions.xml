@@ -53,7 +53,7 @@
             <column name="code" value="BASIC_POSITION"/>
             <column name="name" value="岗位管理"/>
             <column name="path" value="/system/positions"/>
-            <column name="show_order" valueNumeric="35"/>
+            <column name="show_order" valueNumeric="70"/>
         </insert>
         <!-- Existing tenants already have their own copies of the standard menu. -->
         <sql dbms="mysql">

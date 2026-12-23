@@ -3,7 +3,7 @@ package com.inmaytide.orbit.iam.module.position.controller;
 import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
 import com.inmaytide.orbit.framework.log.OperationType;
 import com.inmaytide.orbit.framework.log.annotation.OperationLog;
-import com.inmaytide.orbit.iam.module.position.domain.PositionForm;
+import com.inmaytide.orbit.iam.module.position.domain.PositionSaveRequest;
 import com.inmaytide.orbit.iam.module.position.repository.PositionRepository;
 import com.inmaytide.orbit.iam.module.position.service.PositionService;
 import jakarta.validation.Valid;
@@ -16,7 +16,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/positions")
-@PreAuthorize("hasAnyRole('SUPER_ADMIN','TENANT_ADMIN')")
 @RequiredArgsConstructor
 public class PositionController {
     private final PositionService service;
@@ -36,14 +35,14 @@ public class PositionController {
     /** Creates a position from the submitted fields and returns its ID. */
     @PostMapping
     @OperationLog(operationType = OperationType.CREATE, resourceType = "position")
-    public Map<String, String> create(@Valid @RequestBody PositionForm form) {
+    public Map<String, String> create(@Valid @RequestBody PositionSaveRequest form) {
         return Map.of("id", service.save(null, form));
     }
 
     /** Updates the given position using the submitted fields and returns its ID. */
     @PutMapping("/{id}")
     @OperationLog(operationType = OperationType.UPDATE, resourceType = "position")
-    public Map<String, String> update(@PathVariable String id, @Valid @RequestBody PositionForm form) {
+    public Map<String, String> update(@PathVariable String id, @Valid @RequestBody PositionSaveRequest form) {
         return Map.of("id", service.save(id, form));
     }
 
