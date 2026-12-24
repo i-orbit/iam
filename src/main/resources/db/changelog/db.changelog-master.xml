@@ -9,4 +9,5 @@
     <include file="db/changelog/changes/002-initial-data.xml"/>
 
     <include file="db/changelog/changes/003-positions.xml"/>
+    <include file="db/changelog/changes/004-tenant-welcome.xml"/>
 </databaseChangeLog>

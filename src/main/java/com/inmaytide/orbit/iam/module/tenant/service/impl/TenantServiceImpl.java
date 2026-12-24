@@ -23,6 +23,7 @@ import com.inmaytide.orbit.iam.module.tenant.service.TenantEntitlementService;
 import com.inmaytide.orbit.iam.module.tenant.service.TenantModuleService;
 import com.inmaytide.orbit.iam.module.tenant.service.TenantService;
 import com.inmaytide.orbit.iam.module.tenant.support.TenantNames;
+import com.inmaytide.orbit.iam.module.tenant.service.TenantWelcomeOutbox;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.DuplicateKeyException;
@@ -52,6 +53,8 @@ public class TenantServiceImpl implements TenantService {
     private final TenantAdministratorProvisioner administratorProvisioner;
 
     private final TenantEntitlementService entitlementService;
+
+    private final TenantWelcomeOutbox welcomes;
 
     @Override
     public PageResult<TenantVO> pagination(TenantQuery query) {
@@ -108,12 +111,13 @@ public class TenantServiceImpl implements TenantService {
         } catch (DuplicateKeyException e) {
             throw new IllegalArgumentException("租户编码已存在: " + tenant.getCode());
         }
-        String initialPassword = administratorProvisioner.create(tenant);
+        var administrator = administratorProvisioner.create(tenant);
         tenantModuleService.ensureBasicMenus(tenant.getId());
         CreatedTenantVO result = converter.toCreatedVO(tenant);
-        result.setQuotas(List.of());
+        applyQuotas(List.of(result), List.of(tenant));
+        welcomes.enqueue(result, administrator.id());
         result.setAdministratorUsername(tenant.getContactPhone());
-        result.setAdministratorInitialPassword(initialPassword);
+        result.setAdministratorInitialPassword(administrator.initialPassword());
         return result;
     }
 

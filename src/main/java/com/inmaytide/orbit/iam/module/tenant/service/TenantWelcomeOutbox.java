@@ -1,0 +1,73 @@
+package com.inmaytide.orbit.iam.module.tenant.service;
+
+import com.inmaytide.orbit.framework.core.domain.dto.TenantWelcome;
+import com.inmaytide.orbit.framework.core.producer.KafkaProducer;
+import com.inmaytide.orbit.iam.module.tenant.domain.TenantVO;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
+
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Objects;
+import java.util.ResourceBundle;
+import java.util.stream.Collectors;
+
+/** Publishes only committed tenant registrations, retrying unacknowledged events. */
+@Service
+@EnableScheduling
+@RequiredArgsConstructor
+public class TenantWelcomeOutbox {
+
+    private static final ResourceBundle TEXT = ResourceBundle.getBundle("tenant-welcome");
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+            .withZone(ZoneId.of("Asia/Shanghai"));
+
+    private final JdbcTemplate jdbc;
+    private final KafkaProducer producer;
+    private final ObjectMapper mapper;
+
+    /** Stores a welcome snapshot for the new tenant and administrator in the creation transaction. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void enqueue(TenantVO tenant, String administratorId) {
+        var event = new TenantWelcome(tenant.getId(), administratorId, tenant.getContactEmail(),
+                tenant.getContactPhone(), TEXT.getString("title"), content(tenant));
+        jdbc.update("INSERT INTO tenant_welcome_outbox (tenant_id, payload) VALUES (?, ?)",
+                tenant.getId(), mapper.writeValueAsString(event));
+    }
+
+    /** Returns the tenant's effective limits and validity at registration, excluding credentials. */
+    static String content(TenantVO tenant) {
+        String quotas = tenant.getQuotas().stream()
+                .map(q -> q.getName() + (q.getValue() == null ? TEXT.getString("unlimited")
+                        : q.getValue() + Objects.toString(q.getUnit(), "")))
+                .collect(Collectors.joining(TEXT.getString("separator")));
+        String start = TIME.format(Objects.requireNonNullElseGet(tenant.getCreatedAt(), Instant::now));
+        String end = tenant.getExpiredAt() == null ? TEXT.getString("permanent") : TIME.format(tenant.getExpiredAt());
+        return TEXT.getString("body").formatted(tenant.getContactName(), tenant.getName(), tenant.getCode(),
+                TEXT.getString(tenant.getDeploymentMode().trim()), tenant.getEdition() == null || tenant.getEdition().isBlank()
+                        ? "" : TEXT.getString("edition").formatted(tenant.getEdition()),
+                quotas.isEmpty() ? TEXT.getString("unspecified") : quotas, start, end);
+    }
+
+    /** Locks a pending registration until Kafka acknowledges it, allowing retries after rollback. */
+    @Scheduled(fixedDelayString = "${application.tenant-welcome.publish-delay-ms:2000}")
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void publish() {
+        jdbc.query("""
+                SELECT tenant_id, payload FROM tenant_welcome_outbox
+                ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED
+                """, row -> {
+            String id = row.getString("tenant_id");
+            producer.send(TenantWelcome.TOPIC, id, row.getString("payload")).join();
+            jdbc.update("DELETE FROM tenant_welcome_outbox WHERE tenant_id = ?", id);
+        });
+    }
+}

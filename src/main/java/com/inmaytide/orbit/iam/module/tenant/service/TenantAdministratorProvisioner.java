@@ -26,7 +26,17 @@ public class TenantAdministratorProvisioner {
     private final RoleRepository roles;
     private final PasswordEncoder passwordEncoder;
 
-    public String create(Tenant tenant) {
+    /** Holds the new user ID and the password returned only to the provisioning caller. */
+    public record Administrator(String id, String initialPassword) {
+        /** Returns only the account identifier to avoid logging credentials. */
+        @Override
+        public String toString() {
+            return id;
+        }
+    }
+
+    /** Creates the supplied tenant's administrator and returns the account ID and initial password. */
+    public Administrator create(Tenant tenant) {
         if (users.lockConflictingLogin(tenant.getContactPhone(), tenant.getContactEmail()) != null) {
             throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "联系电话或联系邮箱已被其他账号用作登录标识");
         }
@@ -52,6 +62,6 @@ public class TenantAdministratorProvisioner {
         }
 
         users.insertRole(user.getId(), role.getId());
-        return initialPassword;
+        return new Administrator(user.getId(), initialPassword);
     }
 }

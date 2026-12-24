@@ -1,0 +1,67 @@
+package com.inmaytide.orbit.iam.module.tenant.service;
+
+import com.inmaytide.orbit.iam.module.tenant.domain.CreatedTenantVO;
+import com.inmaytide.orbit.iam.module.tenant.domain.TenantQuotaVO;
+import com.inmaytide.orbit.framework.core.domain.dto.TenantWelcome;
+import com.inmaytide.orbit.framework.core.producer.KafkaProducer;
+import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowCallbackHandler;
+import tools.jackson.databind.ObjectMapper;
+
+import java.sql.ResultSet;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+
+import java.time.Instant;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.*;
+
+class TenantWelcomeOutboxTests {
+
+    /** Ensures a failed broker acknowledgement leaves the registration available for retry. */
+    @Test
+    void removesOnlyAcknowledgedEvents() throws Exception {
+        var jdbc = mock(JdbcTemplate.class);
+        var producer = mock(KafkaProducer.class);
+        var outbox = new TenantWelcomeOutbox(jdbc, producer, new ObjectMapper());
+        var row = mock(ResultSet.class);
+        when(row.getString("tenant_id")).thenReturn("tenant");
+        when(row.getString("payload")).thenReturn("payload");
+        doAnswer(call -> {
+            call.getArgument(1, RowCallbackHandler.class).processRow(row);
+            return null;
+        }).when(jdbc).query(contains("FOR UPDATE SKIP LOCKED"), any(RowCallbackHandler.class));
+        when(producer.send(TenantWelcome.TOPIC, "tenant", "payload"))
+                .thenReturn(CompletableFuture.failedFuture(new IllegalStateException()))
+                .thenReturn(CompletableFuture.completedFuture(null));
+        assertThatThrownBy(outbox::publish).isInstanceOf(CompletionException.class);
+        verify(jdbc, never()).update(startsWith("DELETE"), eq("tenant"));
+        outbox.publish();
+        verify(jdbc).update(startsWith("DELETE"), eq("tenant"));
+    }
+
+    /** Checks the registration snapshot, local dates, unlimited quotas and credential exclusion. */
+    @Test
+    void formatsEffectiveTermsWithoutCredentials() {
+        var tenant = new CreatedTenantVO();
+        tenant.setName("Acme");
+        tenant.setContactName("Jo");
+        tenant.setCode("ACM");
+        tenant.setDeploymentMode("PRIVATE");
+        tenant.setEdition("Enterprise");
+        tenant.setAdministratorInitialPassword("never-send");
+        tenant.setCreatedAt(Instant.parse("2026-01-01T00:00:00Z"));
+        tenant.setExpiredAt(Instant.parse("2027-01-01T00:00:00Z"));
+        tenant.setQuotas(List.of(new TenantQuotaVO("MAX_USERS", "Seats", "users", 42L),
+                new TenantQuotaVO("MAX_ONLINE_USERS", "Online", null, null)));
+        assertThat(TenantWelcomeOutbox.content(tenant)).contains("Acme", "ACM", "Enterprise", "Seats42users",
+                "Online不限", "2026-01-01 08:00:00", "2027-01-01 08:00:00").doesNotContain("never-send", "null");
+        tenant.setExpiredAt(null);
+        tenant.setEdition(null);
+        assertThat(TenantWelcomeOutbox.content(tenant)).contains("长期有效").doesNotContain("null");
+    }
+}
