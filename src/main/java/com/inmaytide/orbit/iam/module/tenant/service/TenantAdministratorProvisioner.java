@@ -13,20 +13,17 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.security.SecureRandom;
-import java.util.Base64;
+import com.inmaytide.orbit.iam.module.user.service.TemporaryPasswords;
 
 @Service
 @RequiredArgsConstructor
 public class TenantAdministratorProvisioner {
 
-    private static final SecureRandom RANDOM = new SecureRandom();
-
     private final UserRepository users;
     private final RoleRepository roles;
     private final PasswordEncoder passwordEncoder;
 
-    /** Holds the new user ID and the password returned only to the provisioning caller. */
+    /** Holds the new user ID and the password used for the creation response and welcome email. */
     public record Administrator(String id, String initialPassword) {
         /** Returns only the account identifier to avoid logging credentials. */
         @Override
@@ -41,9 +38,7 @@ public class TenantAdministratorProvisioner {
             throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "联系电话或联系邮箱已被其他账号用作登录标识");
         }
 
-        byte[] secret = new byte[24];
-        RANDOM.nextBytes(secret);
-        String initialPassword = Base64.getUrlEncoder().withoutPadding().encodeToString(secret);
+        String initialPassword = TemporaryPasswords.generate();
 
         User user = new User();
         user.setTenantId(tenant.getId());
@@ -51,6 +46,7 @@ public class TenantAdministratorProvisioner {
         user.setName(tenant.getContactName());
         user.setPhone(tenant.getContactPhone());
         user.setEmail(tenant.getContactEmail());
+        user.setPasswordChangeRequired(true);
         user.setPassword(passwordEncoder.encode(initialPassword));
         user.setStatus(UserStatus.NORMAL.getValue());
         users.insert(user);

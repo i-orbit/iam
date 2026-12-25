@@ -30,6 +30,8 @@ public class UserVO {
     @Schema(description = "登录账户名")
     private String username;
 
+    private boolean passwordChangeRequired;
+
     @NotBlank
     @Schema(description = "用户姓名")
     private String name;

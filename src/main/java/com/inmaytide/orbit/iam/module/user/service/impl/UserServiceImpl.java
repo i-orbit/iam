@@ -29,6 +29,7 @@ import com.inmaytide.orbit.iam.module.user.domain.*;
 import com.inmaytide.orbit.iam.module.user.repository.UserRepository;
 import com.inmaytide.orbit.iam.module.user.service.AuthenticatedUserCache;
 import com.inmaytide.orbit.iam.module.user.service.UserService;
+import com.inmaytide.orbit.iam.module.user.service.TemporaryPasswords;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.context.annotation.Primary;
@@ -231,16 +232,38 @@ public class UserServiceImpl implements UserService {
             }
             user.setStatus(request.getStatus());
         }
-        if (user.getId() == null || StringUtils.hasText(request.getEncryptedPassword())) {
-            if (!StringUtils.hasText(request.getEncryptedPassword())) {
-                throw new ProblemDetailsException(ErrorCode.USER_PASSWORD_INVALID, "初始密码不能为空");
-            }
-            String password = decryptPassword(request.getEncryptedPassword());
-            if (password.length() < 8 || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
-                throw new ProblemDetailsException(ErrorCode.USER_PASSWORD_INVALID, "密码至少8位且最多72字节");
-            }
-            user.setPassword(passwordEncoder.encode(password));
+        if (user.getId() == null) {
+            assignInitialPassword(user, request.getEncryptedPassword());
+        } else if (StringUtils.hasText(request.getEncryptedPassword())) {
+            throw new ProblemDetailsException(CommonErrorCode.INVALID_PARAMETER, "请通过重置密码功能生成临时密码");
         }
+    }
+
+    /** Sets a temporary password on the supplied account and requires initialization. */
+    private void assignInitialPassword(User user, String encryptedPassword) {
+        if (!StringUtils.hasText(encryptedPassword)) {
+            throw new ProblemDetailsException(ErrorCode.USER_PASSWORD_INVALID, "初始密码不能为空");
+        }
+        String password = decryptPassword(encryptedPassword);
+        if (password.isBlank() || password.length() < 8 || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new ProblemDetailsException(ErrorCode.USER_PASSWORD_INVALID, "密码至少8位且最多72字节");
+        }
+        user.setPassword(passwordEncoder.encode(password));
+        user.setPasswordChangeRequired(true);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public String resetPassword(String id) {
+        User user = requireManagedUser(id);
+        String password = TemporaryPasswords.generate();
+        user.setPassword(passwordEncoder.encode(password));
+        user.setPasswordChangeRequired(true);
+        if (repository.updateById(user) != 1) {
+            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "用户信息已变更，请重试");
+        }
+        authenticatedUserCache.invalidateUserAfterCommit(id);
+        return password;
     }
 
     /**
@@ -316,13 +339,14 @@ public class UserServiceImpl implements UserService {
         if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
             throw new ProblemDetailsException(ErrorCode.USER_PASSWORD_INCORRECT, "原密码不正确");
         }
-        if (newPassword.length() < 8) {
-            throw new ProblemDetailsException(ErrorCode.USER_PASSWORD_INVALID, "新密码长度不能少于8位");
+        if (newPassword.length() < 8 || newPassword.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new ProblemDetailsException(ErrorCode.USER_PASSWORD_INVALID, "新密码至少8位且最多72字节");
         }
         if (passwordEncoder.matches(newPassword, user.getPassword())) {
             throw new ProblemDetailsException(ErrorCode.USER_PASSWORD_INVALID, "新密码不能与原密码相同");
         }
         user.setPassword(passwordEncoder.encode(newPassword));
+        user.setPasswordChangeRequired(false);
         if (repository.updateById(user) == 1) {
             authenticatedUserCache.invalidateUserAfterCommit(userId);
         } else {

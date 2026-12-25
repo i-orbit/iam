@@ -22,12 +22,33 @@ import static org.mockito.Mockito.*;
 
 class TenantWelcomeOutboxTests {
 
+    /** Verifies that only the short-lived email cache receives the credentials. */
+    @Test
+    void separatesMailCredentials() {
+        var jdbc = mock(JdbcTemplate.class);
+        var redis = mock(org.springframework.data.redis.core.StringRedisTemplate.class, RETURNS_DEEP_STUBS);
+        var tenant = new CreatedTenantVO();
+        tenant.setId("tenant");
+        tenant.setContactEmail("admin@example.org");
+        tenant.setAdministratorUsername("admin");
+        tenant.setAdministratorInitialPassword("temporary-secret");
+        tenant.setDeploymentMode("PRIVATE");
+        tenant.setQuotas(List.of());
+        new TenantWelcomeOutbox(jdbc, null, new ObjectMapper(), redis).enqueue(tenant, "user");
+        var value = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(redis.opsForValue()).set(eq("orbit:welcome:tenant:user:admin@example.org"), value.capture(),
+                eq(java.time.Duration.ofMinutes(15)));
+        assertThat(com.inmaytide.orbit.framework.core.utils.CodecUtils.decrypt(value.getValue()))
+                .isEqualTo("admin\ntemporary-secret");
+        verify(jdbc).update(startsWith("INSERT"), eq("tenant"), org.mockito.AdditionalMatchers.not(contains("temporary-secret")));
+    }
+
     /** Ensures a failed broker acknowledgement leaves the registration available for retry. */
     @Test
     void removesOnlyAcknowledgedEvents() throws Exception {
         var jdbc = mock(JdbcTemplate.class);
         var producer = mock(KafkaProducer.class);
-        var outbox = new TenantWelcomeOutbox(jdbc, producer, new ObjectMapper());
+        var outbox = new TenantWelcomeOutbox(jdbc, producer, new ObjectMapper(), null);
         var row = mock(ResultSet.class);
         when(row.getString("tenant_id")).thenReturn("tenant");
         when(row.getString("payload")).thenReturn("payload");

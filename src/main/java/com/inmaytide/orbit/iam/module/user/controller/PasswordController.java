@@ -8,6 +8,10 @@ import com.inmaytide.orbit.iam.module.user.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -25,6 +29,24 @@ import org.springframework.web.bind.annotation.RestController;
 public class PasswordController {
 
     private final UserService userService;
+
+    /** Holds the temporary password only for the reset response. */
+    public record ResetResult(String temporaryPassword) {
+        /** Returns a redacted description for diagnostic output. */
+        @Override
+        public String toString() {
+            return "ResetResult[REDACTED]";
+        }
+    }
+
+    /** Returns a non-cacheable generated password for the selected managed account ID. */
+    @PutMapping("{id}/reset")
+    @PreAuthorize("hasRole('TENANT_ADMIN')")
+    @OperationLog(operationType = OperationType.UPDATE, resourceType = UserService.RESOURCE_TYPE)
+    public ResponseEntity<ResetResult> reset(@PathVariable String id) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(new ResetResult(userService.resetPassword(id)));
+    }
 
     @PutMapping("current")
     @Operation(summary = "修改当前用户密码")

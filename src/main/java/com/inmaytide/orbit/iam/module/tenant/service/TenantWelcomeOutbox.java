@@ -3,6 +3,9 @@ package com.inmaytide.orbit.iam.module.tenant.service;
 import com.inmaytide.orbit.framework.core.domain.dto.TenantWelcome;
 import com.inmaytide.orbit.framework.core.producer.KafkaProducer;
 import com.inmaytide.orbit.iam.module.tenant.domain.TenantVO;
+import com.inmaytide.orbit.iam.module.tenant.domain.CreatedTenantVO;
+import com.inmaytide.orbit.framework.core.utils.CodecUtils;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -33,10 +36,15 @@ public class TenantWelcomeOutbox {
     private final JdbcTemplate jdbc;
     private final KafkaProducer producer;
     private final ObjectMapper mapper;
+    private final StringRedisTemplate redis;
 
     /** Stores a welcome snapshot for the new tenant and administrator in the creation transaction. */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void enqueue(TenantVO tenant, String administratorId) {
+    public void enqueue(CreatedTenantVO tenant, String administratorId) {
+        // Keep credentials out of Kafka, the inbox and the shared SMS body.
+        String key = "orbit:welcome:" + tenant.getId() + ":" + administratorId + ":" + tenant.getContactEmail();
+        String credentials = tenant.getAdministratorUsername() + "\n" + tenant.getAdministratorInitialPassword();
+        redis.opsForValue().set(key, CodecUtils.encrypt(credentials), java.time.Duration.ofMinutes(15));
         var event = new TenantWelcome(tenant.getId(), administratorId, tenant.getContactEmail(),
                 tenant.getContactPhone(), TEXT.getString("title"), content(tenant));
         jdbc.update("INSERT INTO tenant_welcome_outbox (tenant_id, payload) VALUES (?, ?)",

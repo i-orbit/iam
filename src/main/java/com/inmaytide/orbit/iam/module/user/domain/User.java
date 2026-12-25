@@ -22,6 +22,8 @@ public class User extends TombstoneEntity {
 
     private String username;
 
+    private boolean passwordChangeRequired;
+
     private String password;
 
     private String name;

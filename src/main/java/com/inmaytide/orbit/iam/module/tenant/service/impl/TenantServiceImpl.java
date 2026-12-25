@@ -115,9 +115,9 @@ public class TenantServiceImpl implements TenantService {
         tenantModuleService.ensureBasicMenus(tenant.getId());
         CreatedTenantVO result = converter.toCreatedVO(tenant);
         applyQuotas(List.of(result), List.of(tenant));
-        welcomes.enqueue(result, administrator.id());
         result.setAdministratorUsername(tenant.getContactPhone());
         result.setAdministratorInitialPassword(administrator.initialPassword());
+        welcomes.enqueue(result, administrator.id());
         return result;
     }
 
