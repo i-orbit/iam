@@ -1,6 +1,8 @@
 package com.inmaytide.orbit.iam.module.tenant.service;
 
-import com.inmaytide.orbit.framework.core.domain.dto.TenantWelcome;
+import com.inmaytide.orbit.framework.core.domain.dto.MessageCreateEvent;
+import com.inmaytide.orbit.framework.core.enums.MessageSendMode;
+import java.util.List;
 import com.inmaytide.orbit.framework.core.producer.KafkaProducer;
 import com.inmaytide.orbit.iam.module.tenant.domain.TenantVO;
 import com.inmaytide.orbit.iam.module.tenant.domain.CreatedTenantVO;
@@ -38,6 +40,18 @@ public class TenantWelcomeOutbox {
     private final ObjectMapper mapper;
     private final StringRedisTemplate redis;
 
+    /** Preserves the existing local outbox format for registrations queued before migration. */
+    private record TenantWelcome(String tenantId, String administratorId, String email, String phone,
+                                 String title, String content) {
+        /** Returns the registration's delivery plan using the tenant ID as its stable message ID. */
+        MessageCreateEvent toMessage() {
+            return new MessageCreateEvent(tenantId, tenantId, "TENANT_WELCOME", title, content, null, List.of(
+                    new MessageCreateEvent.Recipient(administratorId, MessageSendMode.SYSTEM, null),
+                    new MessageCreateEvent.Recipient(administratorId, MessageSendMode.EMAIL, email),
+                    new MessageCreateEvent.Recipient(administratorId, MessageSendMode.SMS, phone)));
+        }
+    }
+
     /** Stores a welcome snapshot for the new tenant and administrator in the creation transaction. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void enqueue(CreatedTenantVO tenant, String administratorId) {
@@ -74,7 +88,8 @@ public class TenantWelcomeOutbox {
                 ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED
                 """, row -> {
             String id = row.getString("tenant_id");
-            producer.send(TenantWelcome.TOPIC, id, row.getString("payload")).join();
+            var event = mapper.readValue(row.getString("payload"), TenantWelcome.class).toMessage();
+            producer.send(MessageCreateEvent.TOPIC, event.id(), mapper.writeValueAsString(event)).join();
             jdbc.update("DELETE FROM tenant_welcome_outbox WHERE tenant_id = ?", id);
         });
     }

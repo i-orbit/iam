@@ -2,7 +2,7 @@ package com.inmaytide.orbit.iam.module.tenant.service;
 
 import com.inmaytide.orbit.iam.module.tenant.domain.CreatedTenantVO;
 import com.inmaytide.orbit.iam.module.tenant.domain.TenantQuotaVO;
-import com.inmaytide.orbit.framework.core.domain.dto.TenantWelcome;
+import com.inmaytide.orbit.framework.core.domain.dto.MessageCreateEvent;
 import com.inmaytide.orbit.framework.core.producer.KafkaProducer;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -51,17 +51,26 @@ class TenantWelcomeOutboxTests {
         var outbox = new TenantWelcomeOutbox(jdbc, producer, new ObjectMapper(), null);
         var row = mock(ResultSet.class);
         when(row.getString("tenant_id")).thenReturn("tenant");
-        when(row.getString("payload")).thenReturn("payload");
+        when(row.getString("payload")).thenReturn("""
+                {"tenantId":"tenant","administratorId":"user","email":"admin@example.org",
+                 "phone":"123","title":"Welcome","content":"Details"}
+                """);
         doAnswer(call -> {
             call.getArgument(1, RowCallbackHandler.class).processRow(row);
             return null;
         }).when(jdbc).query(contains("FOR UPDATE SKIP LOCKED"), any(RowCallbackHandler.class));
-        when(producer.send(TenantWelcome.TOPIC, "tenant", "payload"))
+        when(producer.send(eq(MessageCreateEvent.TOPIC), eq("tenant"), anyString()))
                 .thenReturn(CompletableFuture.failedFuture(new IllegalStateException()))
                 .thenReturn(CompletableFuture.completedFuture(null));
         assertThatThrownBy(outbox::publish).isInstanceOf(CompletionException.class);
         verify(jdbc, never()).update(startsWith("DELETE"), eq("tenant"));
         outbox.publish();
+        var payload = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(producer, times(2)).send(eq(MessageCreateEvent.TOPIC), eq("tenant"), payload.capture());
+        var event = new ObjectMapper().readValue(payload.getValue(), MessageCreateEvent.class);
+        assertThat(event.business()).isEqualTo("TENANT_WELCOME");
+        assertThat(event.recipients()).extracting(MessageCreateEvent.Recipient::deliveryAddress)
+                .containsExactly(null, "admin@example.org", "123");
         verify(jdbc).update(startsWith("DELETE"), eq("tenant"));
     }
 
