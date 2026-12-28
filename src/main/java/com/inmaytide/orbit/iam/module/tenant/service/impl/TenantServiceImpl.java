@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.PageDTO;
 import com.inmaytide.orbit.framework.core.domain.dto.PageResult;
-import com.inmaytide.orbit.framework.core.exception.CommonErrorCode;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
 import com.inmaytide.orbit.framework.security.SecurityUtils;
 import com.inmaytide.orbit.iam.constants.ErrorCode;
@@ -35,6 +34,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+
+import static com.inmaytide.orbit.framework.core.exception.ErrorCode.CONFLICT;
 
 /**
  * @author inmaytide
@@ -142,7 +143,7 @@ public class TenantServiceImpl implements TenantService {
         tenant.setVersion(existing.getVersion());
         try {
             if (repository.updateById(tenant) == 0) {
-                throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "租户信息已被修改, 请刷新后重试");
+                throw new ProblemDetailsException(CONFLICT, "租户信息已被修改, 请刷新后重试");
             }
         } catch (DuplicateKeyException e) {
             throw new IllegalArgumentException("租户编码已存在: " + tenant.getCode());
@@ -162,7 +163,7 @@ public class TenantServiceImpl implements TenantService {
         }
         existing.setStatus(status);
         if (repository.updateById(existing) == 0) {
-            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "租户信息已被修改, 请刷新后重试");
+            throw new ProblemDetailsException(CONFLICT, "租户信息已被修改, 请刷新后重试");
         }
         return get(id).orElseThrow();
     }

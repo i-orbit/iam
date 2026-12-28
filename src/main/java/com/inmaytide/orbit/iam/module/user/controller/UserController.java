@@ -2,7 +2,6 @@ package com.inmaytide.orbit.iam.module.user.controller;
 
 import com.inmaytide.orbit.framework.core.domain.AuthenticatedUser;
 import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
-import com.inmaytide.orbit.framework.core.domain.dto.BatchIdsRequest;
 import com.inmaytide.orbit.framework.core.domain.dto.PageResult;
 import com.inmaytide.orbit.framework.core.domain.ValidationGroups.Update;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
@@ -36,6 +35,9 @@ public class UserController {
 
     private final UserService userService;
 
+    /** Identifiers submitted for a batch deletion. */
+    public record BatchIdsRequest(List<String> ids) {}
+
     @GetMapping("{id}")
     @Operation(summary = "查询指定用户的详细信息")
     public UserVO get(@PathVariable String id) {
@@ -60,7 +62,7 @@ public class UserController {
     @DeleteMapping
     @Operation(summary = "批量删除指定用户信息")
     public AffectedResult deleteByIds(@RequestBody BatchIdsRequest request) {
-        return userService.delete(request.getIds());
+        return userService.delete(request.ids());
     }
 
     @PreAuthorize("hasRole('TENANT_ADMIN')")

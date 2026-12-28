@@ -2,7 +2,6 @@ package com.inmaytide.orbit.iam.module.tenant.service;
 
 import com.inmaytide.orbit.framework.core.enums.EnableStatus;
 import com.inmaytide.orbit.framework.core.enums.UserStatus;
-import com.inmaytide.orbit.framework.core.exception.CommonErrorCode;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
 import com.inmaytide.orbit.iam.module.role.domain.Role;
 import com.inmaytide.orbit.iam.module.role.repository.RoleRepository;
@@ -14,6 +13,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.inmaytide.orbit.iam.module.user.service.TemporaryPasswords;
+
+import static com.inmaytide.orbit.framework.core.exception.ErrorCode.CONFLICT;
+import static com.inmaytide.orbit.framework.core.exception.ErrorCode.NOT_FOUND;
 
 @Service
 @RequiredArgsConstructor
@@ -35,7 +37,7 @@ public class TenantAdministratorProvisioner {
     /** Creates the supplied tenant's administrator and returns the account ID and initial password. */
     public Administrator create(Tenant tenant) {
         if (users.lockConflictingLogin(tenant.getContactPhone(), tenant.getContactEmail()) != null) {
-            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "联系电话或联系邮箱已被其他账号用作登录标识");
+            throw new ProblemDetailsException(CONFLICT, "联系电话或联系邮箱已被其他账号用作登录标识");
         }
 
         String initialPassword = TemporaryPasswords.generate();
@@ -54,7 +56,7 @@ public class TenantAdministratorProvisioner {
         Role role = roles.selectById(Role.TENANT_ADMIN_ID);
         if (role == null || !role.isSharedTenantAdministrator()
                 || !EnableStatus.ENABLED.getValue().equals(role.getStatus())) {
-            throw new ProblemDetailsException(CommonErrorCode.NOT_FOUND, "系统租户管理员角色未初始化或已停用");
+            throw new ProblemDetailsException(NOT_FOUND, "系统租户管理员角色未初始化或已停用");
         }
 
         users.insertRole(user.getId(), role.getId());

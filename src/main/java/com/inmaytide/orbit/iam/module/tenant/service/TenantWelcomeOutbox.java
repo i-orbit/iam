@@ -45,7 +45,7 @@ public class TenantWelcomeOutbox {
                                  String title, String content) {
         /** Returns the registration's delivery plan using the tenant ID as its stable message ID. */
         MessageCreateEvent toMessage() {
-            return new MessageCreateEvent(tenantId, tenantId, "TENANT_WELCOME", title, content, null, List.of(
+            return new MessageCreateEvent(tenantId, tenantId, "TENANT_WELCOME", title, content, "/account", List.of(
                     new MessageCreateEvent.Recipient(administratorId, MessageSendMode.SYSTEM, null),
                     new MessageCreateEvent.Recipient(administratorId, MessageSendMode.EMAIL, email),
                     new MessageCreateEvent.Recipient(administratorId, MessageSendMode.SMS, phone)));

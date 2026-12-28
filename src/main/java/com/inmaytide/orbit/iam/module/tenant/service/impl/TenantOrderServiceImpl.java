@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.PageDTO;
 import com.inmaytide.orbit.framework.core.domain.dto.PageResult;
-import com.inmaytide.orbit.framework.core.exception.CommonErrorCode;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
 import com.inmaytide.orbit.iam.constants.ErrorCode;
 import com.inmaytide.orbit.iam.module.module.domain.Module;
@@ -46,6 +45,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+
+import static com.inmaytide.orbit.framework.core.exception.ErrorCode.CONFLICT;
 
 /**
  * @author inmaytide
@@ -147,7 +148,7 @@ public class TenantOrderServiceImpl implements TenantOrderService {
         order.setVersion(existing.getVersion());
         try {
             if (repository.updateById(order) == 0) {
-                throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "租户订单已被修改, 请刷新后重试");
+                throw new ProblemDetailsException(CONFLICT, "租户订单已被修改, 请刷新后重试");
             }
         } catch (DuplicateKeyException e) {
             throw new IllegalArgumentException("订单编号已存在: " + order.getOrderNo());

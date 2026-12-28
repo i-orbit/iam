@@ -5,7 +5,6 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.PageDTO;
 import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
 import com.inmaytide.orbit.framework.core.domain.dto.PageQuery;
 import com.inmaytide.orbit.framework.core.domain.dto.PageResult;
-import com.inmaytide.orbit.framework.core.exception.CommonErrorCode;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
 import com.inmaytide.orbit.iam.module.tenant.support.TenantScope;
 import com.inmaytide.orbit.iam.module.user.domain.User;
@@ -28,6 +27,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+
+import static com.inmaytide.orbit.framework.core.exception.ErrorCode.BAD_REQUEST;
+import static com.inmaytide.orbit.framework.core.exception.ErrorCode.CONFLICT;
+import static com.inmaytide.orbit.framework.core.exception.ErrorCode.NOT_FOUND;
 
 @Service
 @RequiredArgsConstructor
@@ -105,11 +108,11 @@ public class UserGroupService {
             ids.add(leaderId);
         }
         if (ids.size() > 500) {
-            throw new ProblemDetailsException(CommonErrorCode.BAD_REQUEST, "用户组最多包含 500 名成员（含组长）");
+            throw new ProblemDetailsException(BAD_REQUEST, "用户组最多包含 500 名成员（含组长）");
         }
         Map<String, UserOption> selected = findUsers(group.getTenantId(), ids);
         if (selected.size() != ids.size()) {
-            throw new ProblemDetailsException(CommonErrorCode.BAD_REQUEST, "组长和组员必须是当前租户的有效用户");
+            throw new ProblemDetailsException(BAD_REQUEST, "组长和组员必须是当前租户的有效用户");
         }
         group.setName(request.name().trim());
         group.setDescription(StringUtils.trimToEmpty(request.description()));
@@ -119,7 +122,7 @@ public class UserGroupService {
             groups.insert(group);
         } else {
             if (groups.updateById(group) == 0) {
-                throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "用户组已变更，请刷新后重试");
+                throw new ProblemDetailsException(CONFLICT, "用户组已变更，请刷新后重试");
             }
             members.delete(Wrappers.<UserGroupMember>lambdaQuery().eq(UserGroupMember::getGroupId, group.getId()));
         }
@@ -143,7 +146,7 @@ public class UserGroupService {
         }
         UserGroup group = groups.selectOne(query);
         if (group == null) {
-            throw new ProblemDetailsException(CommonErrorCode.NOT_FOUND, "用户组不存在");
+            throw new ProblemDetailsException(NOT_FOUND, "用户组不存在");
         }
         return group;
     }

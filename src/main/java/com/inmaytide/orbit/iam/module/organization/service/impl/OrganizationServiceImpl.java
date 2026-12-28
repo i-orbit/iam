@@ -10,7 +10,6 @@ import com.inmaytide.orbit.framework.core.domain.EffectiveDataScope;
 import com.inmaytide.orbit.framework.core.domain.Entity;
 import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
 import com.inmaytide.orbit.framework.core.domain.dto.TreeNode;
-import com.inmaytide.orbit.framework.core.exception.CommonErrorCode;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
 import com.inmaytide.orbit.framework.core.utils.MoreStrings;
 import com.inmaytide.orbit.framework.filereference.service.FileReferenceRegistration;
@@ -45,6 +44,10 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import static com.inmaytide.orbit.iam.configuration.CacheConfiguration.ORGANIZATION_CACHE;
+
+import static com.inmaytide.orbit.framework.core.exception.ErrorCode.ACCESS_DENIED;
+import static com.inmaytide.orbit.framework.core.exception.ErrorCode.CONFLICT;
+import static com.inmaytide.orbit.framework.core.exception.ErrorCode.INVALID_PARAMETER;
 
 /**
  * @author inmaytide
@@ -168,7 +171,7 @@ public class OrganizationServiceImpl implements OrganizationService {
                 .map(AuthenticatedUser::getEffectiveDataScope)
                 .orElseThrow(() -> new ProblemDetailsException(SecurityErrorCode.AUTHENTICATION_REQUIRED));
         if (!access.canAccessOrganization(inst.summarize())) {
-            throw new ProblemDetailsException(CommonErrorCode.ACCESS_DENIED);
+            throw new ProblemDetailsException(ACCESS_DENIED);
         }
         return converter.toVO(inst);
     }
@@ -194,7 +197,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         organization.setId(identifierGenerator.nextUUID(organization));
         organization.setPath(buildPath(organization, access));
         if (repository.insert(organization) != 1) {
-            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "组织创建失败，请重试");
+            throw new ProblemDetailsException(CONFLICT, "组织创建失败，请重试");
         }
         syncCoverReference(organization, null);
         evictOrganizationCacheAfterCommit(access.tenantId());
@@ -214,13 +217,13 @@ public class OrganizationServiceImpl implements OrganizationService {
         tenantService.lock(access.tenantId());
         Organization organization = requireManaged(id, access);
         if (request.parentId() != null && !Objects.equals(StringUtils.strip(request.parentId()), StringUtils.strip(organization.getParentId()))) {
-            throw new ProblemDetailsException(CommonErrorCode.INVALID_PARAMETER, "编辑组织时不能更改上级组织");
+            throw new ProblemDetailsException(INVALID_PARAMETER, "编辑组织时不能更改上级组织");
         }
         String previousCover = organization.getCover();
         apply(organization, request);
         syncCoverReference(organization, previousCover);
         if (repository.updateById(organization) != 1) {
-            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "组织信息已变更，请重试");
+            throw new ProblemDetailsException(CONFLICT, "组织信息已变更，请重试");
         }
         evictOrganizationCacheAfterCommit(access.tenantId());
         authenticatedUserCache.invalidateTenantAfterCommit(access.tenantId());
@@ -240,13 +243,13 @@ public class OrganizationServiceImpl implements OrganizationService {
         requireManaged(id, access);
         Organization organization = repository.selectOne(Wrappers.<Organization>lambdaQuery().eq(Organization::getTenantId, access.tenantId()).eq(Organization::getId, id).last("FOR UPDATE"));
         if (repository.exists(Wrappers.<Organization>lambdaQuery().eq(Organization::getTenantId, access.tenantId()).eq(Organization::getParentId, id))) {
-            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "请先处理下级组织");
+            throw new ProblemDetailsException(CONFLICT, "请先处理下级组织");
         }
         if (repository.hasReferences(id, access.tenantId())) {
-            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "该组织仍关联用户、角色、岗位或区域，请先解除关联");
+            throw new ProblemDetailsException(CONFLICT, "该组织仍关联用户、角色、岗位或区域，请先解除关联");
         }
         if (repository.deleteById(organization) != 1) {
-            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "组织信息已变更，请重试");
+            throw new ProblemDetailsException(CONFLICT, "组织信息已变更，请重试");
         }
         if (coverFileId(organization.getCover()) != null) {
             fileReferences.set(organization.getTenantId(), "ORGANIZATION", organization.getId(), "COVER", "DEFAULT", null);
@@ -283,7 +286,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             throw new ProblemDetailsException(ErrorCode.ORGANIZATION_NOT_FOUND, "未找到ID为[%s]的组织信息".formatted(id));
         }
         if (!access.canAccessOrganization(organization.summarize())) {
-            throw new ProblemDetailsException(CommonErrorCode.ACCESS_DENIED);
+            throw new ProblemDetailsException(ACCESS_DENIED);
         }
         return organization;
     }
@@ -297,7 +300,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         Organization node = organization;
         while (node != null) {
             if (!seen.add(node.getId())) {
-                throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "组织层级存在循环");
+                throw new ProblemDetailsException(CONFLICT, "组织层级存在循环");
             }
             ids.add(node.getId());
             String parentId = StringUtils.strip(node.getParentId());
@@ -305,7 +308,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         }
         String path = "/" + String.join("/", ids.reversed());
         if (path.length() > 512) {
-            throw new ProblemDetailsException(CommonErrorCode.INVALID_PARAMETER, "组织层级超出限制");
+            throw new ProblemDetailsException(INVALID_PARAMETER, "组织层级超出限制");
         }
         return path;
     }
@@ -318,10 +321,10 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (repository.exists(Wrappers.<Organization>lambdaQuery()
                 .eq(Organization::getTenantId, organization.getTenantId()).eq(Organization::getCode, code)
                 .ne(organization.getId() != null, Organization::getId, organization.getId()))) {
-            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "组织编码已存在");
+            throw new ProblemDetailsException(CONFLICT, "组织编码已存在");
         }
         if (Arrays.stream(OrganizationType.values()).noneMatch(type -> type.getValue().equals(request.type()))) {
-            throw new ProblemDetailsException(CommonErrorCode.INVALID_PARAMETER, "组织类型无效");
+            throw new ProblemDetailsException(INVALID_PARAMETER, "组织类型无效");
         }
         organization.setCode(code);
         organization.setName(StringUtils.strip(request.name()));

@@ -10,7 +10,6 @@ import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
 import com.inmaytide.orbit.framework.core.domain.dto.EntitySummary;
 import com.inmaytide.orbit.framework.core.domain.dto.PageResult;
 import com.inmaytide.orbit.framework.core.enums.UserStatus;
-import com.inmaytide.orbit.framework.core.exception.CommonErrorCode;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
 import com.inmaytide.orbit.framework.core.utils.CodecUtils;
 import com.inmaytide.orbit.framework.security.SecurityUtils;
@@ -42,6 +41,9 @@ import org.springframework.util.StringUtils;
 
 import java.util.*;
 import java.util.stream.Collectors;
+
+import static com.inmaytide.orbit.framework.core.exception.ErrorCode.CONFLICT;
+import static com.inmaytide.orbit.framework.core.exception.ErrorCode.INVALID_PARAMETER;
 
 /**
  * @author inmaytide
@@ -143,7 +145,7 @@ public class UserServiceImpl implements UserService {
                 entitlements.resolveQuotas(tenant), TenantEntitlementService.QUOTA_MAX_USERS);
         if (quota != null && quota >= 0
                 && repository.selectCount(new LambdaQueryWrapper<User>().eq(User::getTenantId, tenantId)) >= quota) {
-            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "租户用户数已达到配额上限");
+            throw new ProblemDetailsException(CONFLICT, "租户用户数已达到配额上限");
         }
         User user = converter.toEntity(request);
         user.setId(null);
@@ -161,7 +163,7 @@ public class UserServiceImpl implements UserService {
         User user = requireManagedUser(request.getId());
         applyChanges(user, request);
         if (repository.updateById(user) != 1) {
-            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "用户信息已变更，请重试");
+            throw new ProblemDetailsException(CONFLICT, "用户信息已变更，请重试");
         }
         replaceRoles(user, request.getRoleIds());
         authenticatedUserCache.invalidateUserAfterCommit(user.getId());
@@ -173,16 +175,16 @@ public class UserServiceImpl implements UserService {
     public AffectedResult delete(List<String> ids) {
         if (ids == null || ids.isEmpty()) return AffectedResult.of(0);
         if (ids.stream().anyMatch(id -> !StringUtils.hasText(id))) {
-            throw new ProblemDetailsException(CommonErrorCode.INVALID_PARAMETER, "用户ID不能为空");
+            throw new ProblemDetailsException(INVALID_PARAMETER, "用户ID不能为空");
         }
         int count = 0;
         for (String id : ids.stream().distinct().sorted().toList()) {
             User user = requireManagedUser(id);
             if (repository.countLedUserGroups(id) > 0) {
-                throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "请先为该用户负责的用户组更换组长");
+                throw new ProblemDetailsException(CONFLICT, "请先为该用户负责的用户组更换组长");
             }
             if (repository.deleteById(user) != 1) {
-                throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "用户信息已变更，请重试");
+                throw new ProblemDetailsException(CONFLICT, "用户信息已变更，请重试");
             }
             repository.deleteRoles(id);
             repository.deleteGroupMemberships(id);
@@ -224,18 +226,18 @@ public class UserServiceImpl implements UserService {
                 .ne(user.getId() != null, User::getId, user.getId())
                 .and(q -> q.in(User::getUsername, identifiers).or().in(User::getEmployeeNumber, identifiers)
                         .or().in(User::getPhone, identifiers).or().in(User::getEmail, identifiers)))) {
-            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "登录标识已被其他账号使用");
+            throw new ProblemDetailsException(CONFLICT, "登录标识已被其他账号使用");
         }
         if (request.getStatus() != null && !Objects.equals(user.getStatus(), request.getStatus())) {
             if (!List.of(UserStatus.NORMAL.getValue(), UserStatus.DISABLED.getValue()).contains(request.getStatus())) {
-                throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "无效的用户状态");
+                throw new ProblemDetailsException(CONFLICT, "无效的用户状态");
             }
             user.setStatus(request.getStatus());
         }
         if (user.getId() == null) {
             assignInitialPassword(user, request.getEncryptedPassword());
         } else if (StringUtils.hasText(request.getEncryptedPassword())) {
-            throw new ProblemDetailsException(CommonErrorCode.INVALID_PARAMETER, "请通过重置密码功能生成临时密码");
+            throw new ProblemDetailsException(INVALID_PARAMETER, "请通过重置密码功能生成临时密码");
         }
     }
 
@@ -260,7 +262,7 @@ public class UserServiceImpl implements UserService {
         user.setPassword(passwordEncoder.encode(password));
         user.setPasswordChangeRequired(true);
         if (repository.updateById(user) != 1) {
-            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "用户信息已变更，请重试");
+            throw new ProblemDetailsException(CONFLICT, "用户信息已变更，请重试");
         }
         authenticatedUserCache.invalidateUserAfterCommit(id);
         return password;
@@ -272,7 +274,7 @@ public class UserServiceImpl implements UserService {
     private void replaceRoles(User user, List<String> ids) {
         if (ids == null) return;
         if (ids.stream().anyMatch(id -> !StringUtils.hasText(id))) {
-            throw new ProblemDetailsException(CommonErrorCode.INVALID_PARAMETER, "角色ID不能为空");
+            throw new ProblemDetailsException(INVALID_PARAMETER, "角色ID不能为空");
         }
         List<String> distinct = ids.stream().distinct().sorted().toList();
         if (!distinct.isEmpty()) {
@@ -350,7 +352,7 @@ public class UserServiceImpl implements UserService {
         if (repository.updateById(user) == 1) {
             authenticatedUserCache.invalidateUserAfterCommit(userId);
         } else {
-            throw new ProblemDetailsException(CommonErrorCode.CONFLICT,
+            throw new ProblemDetailsException(CONFLICT,
                     "用户信息已变更，请重试");
         }
         return AffectedResult.of(1);

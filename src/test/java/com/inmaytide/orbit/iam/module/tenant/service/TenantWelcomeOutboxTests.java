@@ -69,6 +69,7 @@ class TenantWelcomeOutboxTests {
         verify(producer, times(2)).send(eq(MessageCreateEvent.TOPIC), eq("tenant"), payload.capture());
         var event = new ObjectMapper().readValue(payload.getValue(), MessageCreateEvent.class);
         assertThat(event.business()).isEqualTo("TENANT_WELCOME");
+        assertThat(event.url()).isEqualTo("/account");
         assertThat(event.recipients()).extracting(MessageCreateEvent.Recipient::deliveryAddress)
                 .containsExactly(null, "admin@example.org", "123");
         verify(jdbc).update(startsWith("DELETE"), eq("tenant"));

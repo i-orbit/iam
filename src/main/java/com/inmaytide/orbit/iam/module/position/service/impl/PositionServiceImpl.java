@@ -2,7 +2,6 @@ package com.inmaytide.orbit.iam.module.position.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
-import com.inmaytide.orbit.framework.core.exception.CommonErrorCode;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
 import com.inmaytide.orbit.iam.module.organization.domain.Organization;
 import com.inmaytide.orbit.iam.module.organization.repository.OrganizationRepository;
@@ -18,6 +17,9 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+
+import static com.inmaytide.orbit.framework.core.exception.ErrorCode.CONFLICT;
+import static com.inmaytide.orbit.framework.core.exception.ErrorCode.NOT_FOUND;
 
 @Service
 @RequiredArgsConstructor
@@ -43,7 +45,7 @@ public class PositionServiceImpl implements PositionService {
     private Position require(String tenant, String id) {
         Position position = positions.selectOne(Wrappers.<Position>lambdaQuery()
                 .eq(Position::getTenantId, tenant).eq(Position::getId, id));
-        if (position == null) throw new ProblemDetailsException(CommonErrorCode.NOT_FOUND);
+        if (position == null) throw new ProblemDetailsException(NOT_FOUND);
         return position;
     }
 
@@ -60,11 +62,11 @@ public class PositionServiceImpl implements PositionService {
         Position position = id == null ? new Position() : require(tenant, id);
         if (!organizations.exists(Wrappers.<Organization>lambdaQuery()
                 .eq(Organization::getTenantId, tenant).eq(Organization::getId, form.organizationId()))) {
-            throw new ProblemDetailsException(CommonErrorCode.NOT_FOUND, "所属组织不存在");
+            throw new ProblemDetailsException(NOT_FOUND, "所属组织不存在");
         }
         if (positions.exists(Wrappers.<Position>lambdaQuery().eq(Position::getTenantId, tenant)
                 .eq(Position::getCode, form.code().strip()).ne(id != null, Position::getId, id))) {
-            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "岗位编码已存在");
+            throw new ProblemDetailsException(CONFLICT, "岗位编码已存在");
         }
         position.setTenantId(tenant);
         position.setOrganizationId(form.organizationId());
@@ -77,7 +79,7 @@ public class PositionServiceImpl implements PositionService {
         } else {
             position.setUpdatedAt(null);
             position.setUpdatedBy(null);
-            if (positions.updateById(position) != 1) throw new ProblemDetailsException(CommonErrorCode.CONFLICT);
+            if (positions.updateById(position) != 1) throw new ProblemDetailsException(CONFLICT);
         }
         return position.getId();
     }
@@ -87,7 +89,7 @@ public class PositionServiceImpl implements PositionService {
         String tenant = lockTenant();
         Position position = require(tenant, id);
         if (!positions.members(tenant, id).isEmpty()) {
-            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "请先移除岗位人员");
+            throw new ProblemDetailsException(CONFLICT, "请先移除岗位人员");
         }
         positions.remove(id, null);
         return AffectedResult.of(positions.deleteById(position));
@@ -98,7 +100,7 @@ public class PositionServiceImpl implements PositionService {
         String tenant = lockTenant();
         require(tenant, id);
         int count = add ? positions.assign(tenant, id, userId) : positions.remove(id, userId);
-        if (count == 0) throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "人员或岗位关系已变更");
+        if (count == 0) throw new ProblemDetailsException(CONFLICT, "人员或岗位关系已变更");
         return AffectedResult.of(count);
     }
 }

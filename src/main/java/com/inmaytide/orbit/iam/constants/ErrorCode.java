@@ -12,7 +12,7 @@ import org.springframework.http.HttpStatus;
  */
 @Getter
 @RequiredArgsConstructor
-public enum ErrorCode implements com.inmaytide.orbit.framework.core.exception.ErrorCode {
+public enum ErrorCode implements com.inmaytide.orbit.framework.core.exception.ErrorCodeDescriptor {
 
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "user_not_found", "未找到指定的用户信息"),
     USER_PASSWORD_INCORRECT(HttpStatus.BAD_REQUEST, "user_password_incorrect", "原密码不正确"),

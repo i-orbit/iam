@@ -9,7 +9,6 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.PageDTO;
 import com.inmaytide.orbit.framework.core.domain.dto.PageResult;
 import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
-import com.inmaytide.orbit.framework.core.exception.CommonErrorCode;
 import com.inmaytide.orbit.iam.module.role.domain.SaveRoleRequest;
 import java.util.Locale;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
@@ -39,6 +38,8 @@ import org.springframework.transaction.annotation.Isolation;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+
+import static com.inmaytide.orbit.framework.core.exception.ErrorCode.CONFLICT;
 
 /**
  * @author inmaytide
@@ -111,7 +112,7 @@ public class RoleServiceImpl implements RoleService {
         }
         if (roleRepository.exists(Wrappers.<Role>lambdaQuery().eq(Role::getTenantId, tenantId)
                 .eq(Role::getCode, code).ne(id != null, Role::getId, id))) {
-            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "角色编码已存在");
+            throw new ProblemDetailsException(CONFLICT, "角色编码已存在");
         }
         if (request.organizationId() != null) {
             String organizationId = StringUtils.trimToNull(request.organizationId());
@@ -130,7 +131,7 @@ public class RoleServiceImpl implements RoleService {
         role.setShowOrder(request.showOrder());
         int affected = id == null ? roleRepository.insert(role) : roleRepository.updateById(role);
         if (affected != 1) {
-            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "角色信息已变更，请重试");
+            throw new ProblemDetailsException(CONFLICT, "角色信息已变更，请重试");
         }
         authenticatedUserCache.invalidateTenantAfterCommit(tenantId);
         return withOrganizations(List.of(role)).getFirst();
@@ -159,10 +160,10 @@ public class RoleServiceImpl implements RoleService {
         String tenantId = TenantScope.requireCurrentTenantId();
         Role role = lockManagedRole(id, tenantId);
         if (roleRepository.countAssignedUsers(id) > 0) {
-            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "请先解除用户与该角色的关联");
+            throw new ProblemDetailsException(CONFLICT, "请先解除用户与该角色的关联");
         }
         if (roleRepository.deleteById(role) != 1) {
-            throw new ProblemDetailsException(CommonErrorCode.CONFLICT, "角色信息已变更，请重试");
+            throw new ProblemDetailsException(CONFLICT, "角色信息已变更，请重试");
         }
         authenticatedUserCache.invalidateTenantAfterCommit(tenantId);
         return AffectedResult.of(1);
