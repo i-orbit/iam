@@ -14,8 +14,6 @@ import java.util.List;
  */
 public interface ModuleService {
 
-    String RESOURCE_TYPE = "Module";
-
     List<ModuleVO> list(ModuleQuery query);
 
     List<ModuleOptionVO> options();

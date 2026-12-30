@@ -22,8 +22,6 @@ public interface UserService extends AuthenticatedUserService {
     /** Returns the generated temporary password for the managed account ID. */
     String resetPassword(String id);
 
-    String RESOURCE_TYPE = "User";
-
     Map<String, String> findFieldValues(List<String> ids, SFunction<User, String> valueColumn);
 
     UserVO get(String id);

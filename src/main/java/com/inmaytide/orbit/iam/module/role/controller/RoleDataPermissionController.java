@@ -1,10 +1,10 @@
 package com.inmaytide.orbit.iam.module.role.controller;
 
+import com.inmaytide.orbit.iam.constants.BusinessType;
 import com.inmaytide.orbit.framework.log.OperationType;
 import com.inmaytide.orbit.framework.log.annotation.OperationLog;
 import com.inmaytide.orbit.iam.module.role.domain.RoleDataPermissions;
 import com.inmaytide.orbit.iam.module.role.service.RoleDataPermissionService;
-import com.inmaytide.orbit.iam.module.role.service.RoleService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -37,7 +37,7 @@ public class RoleDataPermissionController {
 
     @PutMapping("/api/roles/{id}/data-permissions")
     @Operation(summary = "替换角色的组织和区域权限")
-    @OperationLog(operationType = OperationType.UPDATE, resourceType = RoleService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.UPDATE, businessType = BusinessType.Codes.ROLE)
     @PreAuthorize(MANAGE)
     public RoleDataPermissions replace(@PathVariable String id, @Valid @RequestBody RoleDataPermissions request) {
         return service.replace(id, request);

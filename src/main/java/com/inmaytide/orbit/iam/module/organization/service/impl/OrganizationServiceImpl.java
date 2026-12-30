@@ -1,5 +1,6 @@
 package com.inmaytide.orbit.iam.module.organization.service.impl;
 
+import com.inmaytide.orbit.iam.constants.BusinessType;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.incrementer.IdentifierGenerator;
@@ -252,7 +253,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             throw new ProblemDetailsException(CONFLICT, "组织信息已变更，请重试");
         }
         if (coverFileId(organization.getCover()) != null) {
-            fileReferences.set(organization.getTenantId(), "ORGANIZATION", organization.getId(), "COVER", "DEFAULT", null);
+            fileReferences.set(organization.getTenantId(), BusinessType.ORGANIZATION.getCode(), organization.getId(), "COVER", "DEFAULT", null);
         }
         evictOrganizationCacheAfterCommit(access.tenantId());
         authenticatedUserCache.invalidateTenantAfterCommit(access.tenantId());
@@ -348,7 +349,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     private void syncCoverReference(Organization organization, String previousCover) {
         String fileId = coverFileId(organization.getCover());
         if (!Objects.equals(coverFileId(previousCover), fileId)) {
-            fileReferences.set(organization.getTenantId(), "ORGANIZATION", organization.getId(), "COVER", "DEFAULT", fileId);
+            fileReferences.set(organization.getTenantId(), BusinessType.ORGANIZATION.getCode(), organization.getId(), "COVER", "DEFAULT", fileId);
         }
     }
 

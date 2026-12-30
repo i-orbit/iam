@@ -1,5 +1,6 @@
 package com.inmaytide.orbit.iam.module.menu.controller;
 
+import com.inmaytide.orbit.iam.constants.BusinessType;
 import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
 import com.inmaytide.orbit.framework.core.domain.dto.TreeNode;
 import com.inmaytide.orbit.framework.core.domain.ValidationGroups.Update;
@@ -43,7 +44,7 @@ public class MenuController {
 
     @GetMapping("tree")
     @Operation(summary = "查询菜单树")
-    @OperationLog(operationType = OperationType.QUERY, resourceType = MenuService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.QUERY, businessType = BusinessType.Codes.MENU)
     @PreAuthorize(MENU_MANAGER)
     public List<TreeNode<MenuVO>> tree(@ModelAttribute MenuQuery query) {
         return service.tree(query);
@@ -64,7 +65,7 @@ public class MenuController {
 
     @PostMapping
     @Operation(summary = "创建菜单")
-    @OperationLog(operationType = OperationType.CREATE, resourceType = MenuService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.CREATE, businessType = BusinessType.Codes.MENU)
     @PreAuthorize(MENU_MANAGER)
     public MenuVO create(@RequestBody @Validated CreateOrUpdateMenuRequest request) {
         return service.create(request);
@@ -72,7 +73,7 @@ public class MenuController {
 
     @PutMapping
     @Operation(summary = "修改菜单")
-    @OperationLog(operationType = OperationType.UPDATE, resourceType = MenuService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.UPDATE, businessType = BusinessType.Codes.MENU)
     @PreAuthorize(MENU_MANAGER)
     public MenuVO update(@RequestBody @Validated(Update.class) CreateOrUpdateMenuRequest request) {
         return service.update(request);
@@ -80,7 +81,7 @@ public class MenuController {
 
     @DeleteMapping("{id}")
     @Operation(summary = "删除菜单")
-    @OperationLog(operationType = OperationType.DELETE, resourceType = MenuService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.DELETE, businessType = BusinessType.Codes.MENU)
     @PreAuthorize(MENU_MANAGER)
     public AffectedResult delete(@PathVariable String id) {
         return service.delete(id);
@@ -88,7 +89,7 @@ public class MenuController {
 
     @PutMapping("{id}/status")
     @Operation(summary = "启用/禁用菜单")
-    @OperationLog(operationType = OperationType.UPDATE, resourceType = MenuService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.UPDATE, businessType = BusinessType.Codes.MENU)
     @PreAuthorize(MENU_MANAGER)
     public MenuVO updateStatus(@PathVariable String id,
                                @RequestBody @Validated UpdateMenuStatusRequest request) {

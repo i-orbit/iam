@@ -1,5 +1,6 @@
 package com.inmaytide.orbit.iam.module.tenant.service;
 
+import com.inmaytide.orbit.iam.constants.BusinessType;
 import com.inmaytide.orbit.framework.core.domain.dto.MessageCreateEvent;
 import com.inmaytide.orbit.framework.core.enums.MessageSendMode;
 import java.util.List;
@@ -45,7 +46,8 @@ public class TenantWelcomeOutbox {
                                  String title, String content) {
         /** Returns the registration's delivery plan using the tenant ID as its stable message ID. */
         MessageCreateEvent toMessage() {
-            return new MessageCreateEvent(tenantId, tenantId, "TENANT_WELCOME", title, content, "/account", List.of(
+            return new MessageCreateEvent(tenantId, tenantId, "TENANT_WELCOME", "iam",
+                    BusinessType.TENANT.getCode(), tenantId, title, content, "/account", List.of(
                     new MessageCreateEvent.Recipient(administratorId, MessageSendMode.SYSTEM, null),
                     new MessageCreateEvent.Recipient(administratorId, MessageSendMode.EMAIL, email),
                     new MessageCreateEvent.Recipient(administratorId, MessageSendMode.SMS, phone)));

@@ -1,5 +1,6 @@
 package com.inmaytide.orbit.iam.module.area.controller;
 
+import com.inmaytide.orbit.iam.constants.BusinessType;
 import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
 import com.inmaytide.orbit.framework.core.domain.dto.PageQuery;
 import com.inmaytide.orbit.framework.core.domain.dto.PageResult;
@@ -48,21 +49,21 @@ public class AreaController {
 
     @PostMapping("/api/areas")
     @Operation(summary = "创建区域")
-    @OperationLog(operationType = OperationType.CREATE, resourceType = AreaService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.CREATE, businessType = BusinessType.Codes.AREA)
     public AreaVO create(@RequestBody @Validated SaveAreaRequest request) {
         return service.create(request);
     }
 
     @PutMapping("/api/areas/{id}")
     @Operation(summary = "更新区域信息、父级区域及所属组织")
-    @OperationLog(operationType = OperationType.UPDATE, resourceType = AreaService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.UPDATE, businessType = BusinessType.Codes.AREA)
     public AreaVO update(@PathVariable String id, @RequestBody @Validated SaveAreaRequest request) {
         return service.update(id, request);
     }
 
     @DeleteMapping("/api/areas/{id}")
     @Operation(summary = "删除区域")
-    @OperationLog(operationType = OperationType.DELETE, resourceType = AreaService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.DELETE, businessType = BusinessType.Codes.AREA)
     public AffectedResult delete(@PathVariable String id) {
         return service.delete(id);
     }

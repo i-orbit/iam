@@ -1,5 +1,6 @@
 package com.inmaytide.orbit.iam.module.tenant.controller;
 
+import com.inmaytide.orbit.iam.constants.BusinessType;
 import com.inmaytide.orbit.framework.core.domain.dto.PageResult;
 import com.inmaytide.orbit.framework.core.domain.ValidationGroups.Update;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
@@ -34,14 +35,14 @@ public class TenantOrderController {
 
     @GetMapping
     @Operation(summary = "分页查询租户订单")
-    @OperationLog(operationType = OperationType.QUERY, resourceType = TenantOrderService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.QUERY, businessType = BusinessType.Codes.TENANT_ORDER)
     public PageResult<TenantOrderVO> pagination(@ModelAttribute TenantOrderQuery query) {
         return service.pagination(query);
     }
 
     @GetMapping("{id}")
     @Operation(summary = "查询指定租户订单")
-    @OperationLog(operationType = OperationType.QUERY, resourceType = TenantOrderService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.QUERY, businessType = BusinessType.Codes.TENANT_ORDER)
     public TenantOrderVO get(@PathVariable String id) {
         return service.get(id)
                 .orElseThrow(() -> new ProblemDetailsException(
@@ -51,7 +52,7 @@ public class TenantOrderController {
 
     @PostMapping
     @Operation(summary = "创建租户订单")
-    @OperationLog(operationType = OperationType.CREATE, resourceType = TenantOrderService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.CREATE, businessType = BusinessType.Codes.TENANT_ORDER)
     @PreAuthorize(PLATFORM_OPERATOR_PERMISSION)
     public TenantOrderVO create(@RequestBody @Validated CreateOrUpdateTenantOrderRequest request) {
         return service.create(request);
@@ -59,7 +60,7 @@ public class TenantOrderController {
 
     @PutMapping
     @Operation(summary = "修改租户订单")
-    @OperationLog(operationType = OperationType.UPDATE, resourceType = TenantOrderService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.UPDATE, businessType = BusinessType.Codes.TENANT_ORDER)
     @PreAuthorize(PLATFORM_OPERATOR_PERMISSION)
     public TenantOrderVO update(
             @RequestBody @Validated(Update.class) CreateOrUpdateTenantOrderRequest request) {

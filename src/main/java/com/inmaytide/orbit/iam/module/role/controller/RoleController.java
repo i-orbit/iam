@@ -1,5 +1,6 @@
 package com.inmaytide.orbit.iam.module.role.controller;
 
+import com.inmaytide.orbit.iam.constants.BusinessType;
 import com.inmaytide.orbit.framework.core.domain.dto.PageResult;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
 import com.inmaytide.orbit.framework.log.OperationType;
@@ -34,14 +35,14 @@ public class RoleController {
 
     @GetMapping
     @Operation(summary = "查询当前用户所属租户的角色信息列表")
-    @OperationLog(operationType = OperationType.QUERY, resourceType = RoleService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.QUERY, businessType = BusinessType.Codes.ROLE)
     public PageResult<RoleVO> pagination(@ModelAttribute RoleQuery query) {
         return service.pagination(query);
     }
 
     @GetMapping("{id}")
     @Operation(summary = "查询指定角色详细信息")
-    @OperationLog(operationType = OperationType.QUERY, resourceType = RoleService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.QUERY, businessType = BusinessType.Codes.ROLE)
     public RoleVO get(@PathVariable String id) {
         return service.get(id)
                 .orElseThrow(() -> new ProblemDetailsException(
@@ -80,7 +81,7 @@ public class RoleController {
 
     @PutMapping("{id}/menus")
     @Operation(summary = "分配角色菜单")
-    @OperationLog(operationType = OperationType.UPDATE, resourceType = RoleService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.UPDATE, businessType = BusinessType.Codes.ROLE)
     @PreAuthorize("hasRole('TENANT_ADMIN')")
     public List<String> replaceMenus(@PathVariable String id,
                                      @RequestBody UpdateRoleMenusRequest request) {

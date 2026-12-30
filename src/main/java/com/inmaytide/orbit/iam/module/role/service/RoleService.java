@@ -15,8 +15,6 @@ import java.util.Optional;
  */
 public interface RoleService {
 
-    String RESOURCE_TYPE = "Role";
-
     PageResult<RoleVO> pagination(RoleQuery query);
 
     Optional<RoleVO> get(String id);

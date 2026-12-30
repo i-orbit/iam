@@ -35,8 +35,6 @@ import static com.inmaytide.orbit.framework.core.exception.ErrorCode.NOT_FOUND;
 @Service
 @RequiredArgsConstructor
 public class UserGroupService {
-    public static final String RESOURCE_TYPE = "UserGroup";
-
     private final UserGroupRepository groups;
     private final UserGroupMemberRepository members;
     private final UserRepository users;

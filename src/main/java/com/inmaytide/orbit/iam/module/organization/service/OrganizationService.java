@@ -18,8 +18,6 @@ import java.util.Map;
  */
 public interface OrganizationService {
 
-    String RESOURCE_TYPE = "Organization";
-
     List<Organization> allOfTenant(String tenantId);
 
     List<String> listAuthorizedIdsByUserId(String userId);

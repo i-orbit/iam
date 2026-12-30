@@ -1,5 +1,6 @@
 package com.inmaytide.orbit.iam.module.tenant.controller;
 
+import com.inmaytide.orbit.iam.constants.BusinessType;
 import com.inmaytide.orbit.framework.core.domain.dto.PageResult;
 import com.inmaytide.orbit.framework.core.domain.ValidationGroups.Update;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
@@ -45,7 +46,7 @@ public class TenantController {
 
     @GetMapping
     @Operation(summary = "分页查询租户信息")
-    @OperationLog(operationType = OperationType.QUERY, resourceType = TenantService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.QUERY, businessType = BusinessType.Codes.TENANT)
     @PreAuthorize(PLATFORM_OPERATOR_PERMISSION)
     public PageResult<TenantVO> pagination(@ModelAttribute TenantQuery query) {
         return service.pagination(query);
@@ -65,7 +66,7 @@ public class TenantController {
 
     @GetMapping("{id}")
     @Operation(summary = "查询指定租户信息")
-    @OperationLog(operationType = OperationType.QUERY, resourceType = TenantService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.QUERY, businessType = BusinessType.Codes.TENANT)
     @PreAuthorize(PLATFORM_OPERATOR_PERMISSION)
     public TenantVO get(@PathVariable String id) {
         return service.get(id)
@@ -76,7 +77,7 @@ public class TenantController {
 
     @PostMapping
     @Operation(summary = "创建租户")
-    @OperationLog(operationType = OperationType.CREATE, resourceType = TenantService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.CREATE, businessType = BusinessType.Codes.TENANT)
     @PreAuthorize(PLATFORM_OPERATOR_PERMISSION)
     public ResponseEntity<CreatedTenantVO> create(@RequestBody @Validated CreateOrUpdateTenantRequest request) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.create(request));
@@ -84,7 +85,7 @@ public class TenantController {
 
     @PutMapping
     @Operation(summary = "修改租户")
-    @OperationLog(operationType = OperationType.UPDATE, resourceType = TenantService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.UPDATE, businessType = BusinessType.Codes.TENANT)
     @PreAuthorize(PLATFORM_OPERATOR_PERMISSION)
     public TenantVO update(@RequestBody @Validated(Update.class) CreateOrUpdateTenantRequest request) {
         return service.update(request);
@@ -92,7 +93,7 @@ public class TenantController {
 
     @PutMapping("{id}/status")
     @Operation(summary = "启用/禁用租户")
-    @OperationLog(operationType = OperationType.UPDATE, resourceType = TenantService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.UPDATE, businessType = BusinessType.Codes.TENANT)
     @PreAuthorize(PLATFORM_OPERATOR_PERMISSION)
     public TenantVO updateStatus(@PathVariable String id,
                                  @RequestBody @Validated UpdateTenantStatusRequest request) {
@@ -107,7 +108,7 @@ public class TenantController {
 
     @GetMapping("{id}/modules")
     @Operation(summary = "查询指定租户已开通模块")
-    @OperationLog(operationType = OperationType.QUERY, resourceType = TenantService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.QUERY, businessType = BusinessType.Codes.TENANT)
     @PreAuthorize(PLATFORM_OPERATOR_PERMISSION)
     public List<String> modules(@PathVariable String id) {
         return tenantModuleService.listEnabled(id);

@@ -68,7 +68,10 @@ class TenantWelcomeOutboxTests {
         var payload = org.mockito.ArgumentCaptor.forClass(String.class);
         verify(producer, times(2)).send(eq(MessageCreateEvent.TOPIC), eq("tenant"), payload.capture());
         var event = new ObjectMapper().readValue(payload.getValue(), MessageCreateEvent.class);
-        assertThat(event.business()).isEqualTo("TENANT_WELCOME");
+        assertThat(event.source()).isEqualTo("iam");
+        assertThat(event.businessType()).isEqualTo("TENANT");
+        assertThat(event.businessId()).isEqualTo(event.tenantId());
+        assertThat(event.messageType()).isEqualTo("TENANT_WELCOME");
         assertThat(event.url()).isEqualTo("/account");
         assertThat(event.recipients()).extracting(MessageCreateEvent.Recipient::deliveryAddress)
                 .containsExactly(null, "admin@example.org", "123");

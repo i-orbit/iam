@@ -16,8 +16,6 @@ import java.util.List;
  */
 public interface StandardMenuService {
 
-    String RESOURCE_TYPE = "StandardMenu";
-
     List<TreeNode<StandardMenuVO>> tree(String moduleCode);
 
     StandardMenuVO get(String id);

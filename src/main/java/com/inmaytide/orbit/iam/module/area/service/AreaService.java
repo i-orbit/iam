@@ -31,8 +31,6 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class AreaService {
 
-    public static final String RESOURCE_TYPE = "area";
-
     private final AreaRepository repository;
 
     private final OrganizationRepository organizationRepository;

@@ -1,5 +1,6 @@
 package com.inmaytide.orbit.iam.module.module.controller;
 
+import com.inmaytide.orbit.iam.constants.BusinessType;
 import com.inmaytide.orbit.framework.core.domain.ValidationGroups;
 import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
 import com.inmaytide.orbit.framework.log.OperationType;
@@ -33,7 +34,7 @@ public class ModuleController {
 
     @GetMapping
     @Operation(summary = "查询功能模块列表")
-    @OperationLog(operationType = OperationType.QUERY, resourceType = ModuleService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.QUERY, businessType = BusinessType.Codes.MODULE)
     public List<ModuleVO> list(@ModelAttribute ModuleQuery query) {
         return service.list(query);
     }
@@ -52,21 +53,21 @@ public class ModuleController {
 
     @PostMapping
     @Operation(summary = "创建功能模块")
-    @OperationLog(operationType = OperationType.CREATE, resourceType = ModuleService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.CREATE, businessType = BusinessType.Codes.MODULE)
     public ModuleVO create(@RequestBody @Validated CreateOrUpdateModuleRequest request) {
         return service.create(request);
     }
 
     @PutMapping
     @Operation(summary = "修改功能模块")
-    @OperationLog(operationType = OperationType.UPDATE, resourceType = ModuleService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.UPDATE, businessType = BusinessType.Codes.MODULE)
     public ModuleVO update(@RequestBody @Validated(ValidationGroups.Update.class) CreateOrUpdateModuleRequest request) {
         return service.update(request);
     }
 
     @DeleteMapping("{id}")
     @Operation(summary = "删除功能模块")
-    @OperationLog(operationType = OperationType.DELETE, resourceType = ModuleService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.DELETE, businessType = BusinessType.Codes.MODULE)
     public AffectedResult delete(@PathVariable String id) {
         return service.delete(id);
     }

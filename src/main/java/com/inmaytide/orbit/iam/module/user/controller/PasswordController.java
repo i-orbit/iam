@@ -1,5 +1,6 @@
 package com.inmaytide.orbit.iam.module.user.controller;
 
+import com.inmaytide.orbit.iam.constants.BusinessType;
 import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
 import com.inmaytide.orbit.framework.log.OperationType;
 import com.inmaytide.orbit.framework.log.annotation.OperationLog;
@@ -42,7 +43,7 @@ public class PasswordController {
     /** Returns a non-cacheable generated password for the selected managed account ID. */
     @PutMapping("{id}/reset")
     @PreAuthorize("hasRole('TENANT_ADMIN')")
-    @OperationLog(operationType = OperationType.UPDATE, resourceType = UserService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.UPDATE, businessType = BusinessType.Codes.USER)
     public ResponseEntity<ResetResult> reset(@PathVariable String id) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(new ResetResult(userService.resetPassword(id)));
@@ -50,7 +51,7 @@ public class PasswordController {
 
     @PutMapping("current")
     @Operation(summary = "修改当前用户密码")
-    @OperationLog(operationType = OperationType.UPDATE, resourceType = UserService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.UPDATE, businessType = BusinessType.Codes.USER)
     public AffectedResult updateCurrentPassword(@RequestBody @Validated UpdatePasswordRequest request) {
         return userService.updateCurrentPassword(request);
     }

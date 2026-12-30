@@ -1,5 +1,6 @@
 package com.inmaytide.orbit.iam.module.usergroup.controller;
 
+import com.inmaytide.orbit.iam.constants.BusinessType;
 import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
 import com.inmaytide.orbit.framework.core.domain.dto.PageQuery;
 import com.inmaytide.orbit.framework.core.domain.dto.PageResult;
@@ -41,19 +42,19 @@ public class UserGroupController {
     }
 
     @PostMapping
-    @OperationLog(operationType = OperationType.CREATE, resourceType = UserGroupService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.CREATE, businessType = BusinessType.Codes.USER_GROUP)
     public UserGroupVO create(@Valid @RequestBody SaveUserGroupRequest request) {
         return service.create(request);
     }
 
     @PutMapping("/{id}")
-    @OperationLog(operationType = OperationType.UPDATE, resourceType = UserGroupService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.UPDATE, businessType = BusinessType.Codes.USER_GROUP)
     public UserGroupVO update(@PathVariable String id, @Valid @RequestBody SaveUserGroupRequest request) {
         return service.update(id, request);
     }
 
     @DeleteMapping("/{id}")
-    @OperationLog(operationType = OperationType.DELETE, resourceType = UserGroupService.RESOURCE_TYPE)
+    @OperationLog(operationType = OperationType.DELETE, businessType = BusinessType.Codes.USER_GROUP)
     public AffectedResult delete(@PathVariable String id) {
         return service.delete(id);
     }

@@ -15,8 +15,6 @@ import java.util.List;
  */
 public interface MenuService {
 
-    String RESOURCE_TYPE = "Menu";
-
     MenuScopeVO managementScope();
 
     List<TreeNode<MenuVO>> tree(MenuQuery query);

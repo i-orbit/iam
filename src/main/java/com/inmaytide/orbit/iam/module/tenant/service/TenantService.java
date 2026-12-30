@@ -16,8 +16,6 @@ import java.util.Optional;
  */
 public interface TenantService {
 
-    String RESOURCE_TYPE = "Tenant";
-
     PageResult<TenantVO> pagination(TenantQuery query);
 
     Optional<TenantVO> get(String id);
