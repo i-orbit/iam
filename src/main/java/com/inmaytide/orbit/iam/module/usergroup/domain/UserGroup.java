@@ -6,12 +6,20 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 @Data
-@EqualsAndHashCode(callSuper = true)
 @TableName("t_user_group")
+@EqualsAndHashCode(callSuper = true)
 public class UserGroup extends TombstoneEntity {
+
     private String tenantId;
+
+    private String organizationId;
+
     private String name;
+
     private String description;
+
     private String purpose;
+
     private String leaderId;
+
 }

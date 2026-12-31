@@ -1,11 +1,11 @@
 package com.inmaytide.orbit.iam.module.role.controller;
 
+import com.inmaytide.orbit.framework.core.exception.ErrorCode;
 import com.inmaytide.orbit.iam.constants.BusinessType;
 import com.inmaytide.orbit.framework.core.domain.dto.PageResult;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
 import com.inmaytide.orbit.framework.log.OperationType;
 import com.inmaytide.orbit.framework.log.annotation.OperationLog;
-import com.inmaytide.orbit.iam.constants.ErrorCode;
 import com.inmaytide.orbit.iam.module.role.domain.RoleQuery;
 import com.inmaytide.orbit.iam.module.role.domain.RoleVO;
 import com.inmaytide.orbit.iam.module.role.domain.UpdateRoleMenusRequest;
@@ -46,7 +46,7 @@ public class RoleController {
     public RoleVO get(@PathVariable String id) {
         return service.get(id)
                 .orElseThrow(() -> new ProblemDetailsException(
-                        ErrorCode.ROLE_NOT_FOUND,
+                        ErrorCode.NOT_FOUND,
                         "未找到ID为[%s]的角色信息".formatted(id)));
 
     }

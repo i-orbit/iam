@@ -4,12 +4,13 @@ import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.inmaytide.orbit.framework.core.domain.TombstoneEntity;
+import com.inmaytide.orbit.iam.constants.AreaType;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 @Data
-@EqualsAndHashCode(callSuper = true)
 @TableName("t_area")
+@EqualsAndHashCode(callSuper = true)
 public class Area extends TombstoneEntity {
 
     @TableField(updateStrategy = FieldStrategy.NEVER)
@@ -32,5 +33,7 @@ public class Area extends TombstoneEntity {
 
     @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private String description;
+
+    private Integer showOrder;
 
 }

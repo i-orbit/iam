@@ -2,6 +2,7 @@ package com.inmaytide.orbit.iam.module.user.service;
 
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.inmaytide.orbit.framework.core.domain.dto.AffectedResult;
+import com.inmaytide.orbit.framework.core.domain.dto.EntitySummary;
 import com.inmaytide.orbit.framework.core.domain.dto.PageResult;
 import com.inmaytide.orbit.framework.core.service.AuthenticatedUserService;
 import com.inmaytide.orbit.iam.module.user.domain.CreateOrUpdateUserRequest;
@@ -12,6 +13,7 @@ import com.inmaytide.orbit.iam.module.user.domain.UserQuery;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * @author inmaytide
@@ -38,4 +40,5 @@ public interface UserService extends AuthenticatedUserService {
 
     AffectedResult updateCurrentPassword(UpdatePasswordRequest request);
 
+    Map<String, EntitySummary> findSummariesByIds(Set<String> ids);
 }

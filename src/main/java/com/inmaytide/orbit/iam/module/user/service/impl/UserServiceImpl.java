@@ -91,7 +91,7 @@ public class UserServiceImpl implements UserService {
     public UserVO get(String id) {
         User user = repository.selectById(id);
         if (user == null) {
-            throw new ProblemDetailsException(ErrorCode.USER_NOT_FOUND, "未找到ID为[%s]的用户信息".formatted(id));
+            throw new ProblemDetailsException(com.inmaytide.orbit.framework.core.exception.ErrorCode.NOT_FOUND, "未找到ID为[%s]的用户信息".formatted(id));
         }
         TenantScope.checkOwnership(user.getTenantId());
         UserVO res = converter.toVO(user);
@@ -102,7 +102,7 @@ public class UserServiceImpl implements UserService {
         res.setOrganizations(organizations);
         var assignments = repository.findPositions(id, user.getTenantId());
         res.setPositions(assignments.stream()
-                .map(item -> new EntitySummary(item.id(), user.getTenantId(), item.name())).toList());
+                .map(item -> new EntitySummary(item.id(), user.getTenantId(), null, item.name())).toList());
         if (!assignments.isEmpty() && Integer.valueOf(1).equals(assignments.getFirst().defaulted())) {
             res.setPrimaryPosition(res.getPositions().getFirst());
         }
@@ -203,7 +203,7 @@ public class UserServiceImpl implements UserService {
         User user = repository.selectOne(new LambdaQueryWrapper<User>()
                 .eq(User::getId, id).eq(User::getTenantId, tenantId).last("FOR UPDATE"));
         if (user == null) {
-            throw new ProblemDetailsException(ErrorCode.USER_NOT_FOUND, "未找到该用户");
+            throw new ProblemDetailsException(com.inmaytide.orbit.framework.core.exception.ErrorCode.NOT_FOUND, "未找到该用户");
         }
         if (SecurityUtils.getCurrentAuthenticatedUserId().filter(id::equals).isPresent()
                 || repository.findRoles(id, tenantId).stream().anyMatch(role -> Role.TENANT_ADMIN_ID.equals(role.getId()))) {
@@ -241,7 +241,9 @@ public class UserServiceImpl implements UserService {
         }
     }
 
-    /** Sets a temporary password on the supplied account and requires initialization. */
+    /**
+     * Sets a temporary password on the supplied account and requires initialization.
+     */
     private void assignInitialPassword(User user, String encryptedPassword) {
         if (!StringUtils.hasText(encryptedPassword)) {
             throw new ProblemDetailsException(ErrorCode.USER_PASSWORD_INVALID, "初始密码不能为空");
@@ -334,7 +336,7 @@ public class UserServiceImpl implements UserService {
         String userId = SecurityUtils.getCurrentAuthenticatedUserId().orElseThrow(() -> new ProblemDetailsException(SecurityErrorCode.AUTHENTICATION_REQUIRED));
         User user = repository.selectById(userId);
         if (user == null) {
-            throw new ProblemDetailsException(ErrorCode.USER_NOT_FOUND, "未找到ID为[%s]的用户信息".formatted(userId));
+            throw new ProblemDetailsException(com.inmaytide.orbit.framework.core.exception.ErrorCode.NOT_FOUND, "未找到ID为[%s]的用户信息".formatted(userId));
         }
         String oldPassword = decryptPassword(request.getOldPassword());
         String newPassword = decryptPassword(request.getNewPassword());
@@ -364,5 +366,10 @@ public class UserServiceImpl implements UserService {
         } catch (RuntimeException e) {
             throw new ProblemDetailsException(ErrorCode.USER_PASSWORD_INVALID, "密码格式不正确");
         }
+    }
+
+    @Override
+    public Map<String, EntitySummary> findSummariesByIds(Set<String> ids) {
+        return Map.of();
     }
 }

@@ -270,7 +270,7 @@ public class MenuServiceImpl implements MenuService {
     private Menu requireScoped(String id) {
         Menu menu = menuRepository.selectById(id);
         if (menu == null) {
-            throw new ProblemDetailsException(ErrorCode.MENU_NOT_FOUND, "未找到ID为[%s]的菜单".formatted(id));
+            throw new ProblemDetailsException(com.inmaytide.orbit.framework.core.exception.ErrorCode.NOT_FOUND, "未找到ID为[%s]的菜单".formatted(id));
         }
         MenuType managementType = resolveScope();
         if (managementType == MenuType.ADMIN) {
@@ -311,7 +311,7 @@ public class MenuServiceImpl implements MenuService {
                 .eq(Module::getCode, code)
                 .eq(Module::getStatus, 1));
         if (module == null) {
-            throw new ProblemDetailsException(ErrorCode.MODULE_NOT_FOUND, "功能模块[%s]不存在或已禁用".formatted(code));
+            throw new ProblemDetailsException(com.inmaytide.orbit.framework.core.exception.ErrorCode.NOT_FOUND, "功能模块[%s]不存在或已禁用".formatted(code));
         }
         if (!tenantModuleService.isEnabled(tenantId, code)) {
             throw new ProblemDetailsException(ErrorCode.MODULE_NOT_ENABLED_FOR_TENANT,
@@ -343,7 +343,7 @@ public class MenuServiceImpl implements MenuService {
         }
         Menu parent = menuRepository.selectById(menu.getParentId());
         if (parent == null) {
-            throw new ProblemDetailsException(ErrorCode.MENU_PARENT_NOT_FOUND, "父级菜单不存在");
+            throw new ProblemDetailsException(com.inmaytide.orbit.framework.core.exception.ErrorCode.NOT_FOUND, "父级菜单不存在");
         }
         if (menu.getType() == MenuType.ADMIN) {
             if (parent.getType() != MenuType.ADMIN) {

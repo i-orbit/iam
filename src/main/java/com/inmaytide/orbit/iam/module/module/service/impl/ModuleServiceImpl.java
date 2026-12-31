@@ -151,7 +151,7 @@ public class ModuleServiceImpl implements ModuleService {
     private Module require(String id) {
         Module module = repository.selectById(id);
         if (module == null) {
-            throw new ProblemDetailsException(ErrorCode.MODULE_NOT_FOUND,
+            throw new ProblemDetailsException(com.inmaytide.orbit.framework.core.exception.ErrorCode.NOT_FOUND,
                     "未找到ID为[%s]的功能模块".formatted(id));
         }
         return module;

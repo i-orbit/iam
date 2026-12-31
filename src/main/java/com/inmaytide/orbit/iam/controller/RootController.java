@@ -17,4 +17,5 @@ public class RootController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void acknowledgeProbe() {
     }
+
 }

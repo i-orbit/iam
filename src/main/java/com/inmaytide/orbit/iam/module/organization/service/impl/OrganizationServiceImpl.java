@@ -1,6 +1,5 @@
 package com.inmaytide.orbit.iam.module.organization.service.impl;
 
-import com.inmaytide.orbit.iam.constants.BusinessType;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.incrementer.IdentifierGenerator;
@@ -15,7 +14,7 @@ import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
 import com.inmaytide.orbit.framework.core.utils.MoreStrings;
 import com.inmaytide.orbit.framework.filereference.service.FileReferenceRegistration;
 import com.inmaytide.orbit.framework.security.configuration.SecurityErrorCode;
-import com.inmaytide.orbit.iam.constants.ErrorCode;
+import com.inmaytide.orbit.iam.constants.BusinessType;
 import com.inmaytide.orbit.iam.constants.OrganizationType;
 import com.inmaytide.orbit.iam.module.organization.converter.OrganizationConverter;
 import com.inmaytide.orbit.iam.module.organization.domain.Organization;
@@ -44,19 +43,16 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static com.inmaytide.orbit.framework.core.exception.ErrorCode.*;
 import static com.inmaytide.orbit.iam.configuration.CacheConfiguration.ORGANIZATION_CACHE;
-
-import static com.inmaytide.orbit.framework.core.exception.ErrorCode.ACCESS_DENIED;
-import static com.inmaytide.orbit.framework.core.exception.ErrorCode.CONFLICT;
-import static com.inmaytide.orbit.framework.core.exception.ErrorCode.INVALID_PARAMETER;
 
 /**
  * @author inmaytide
  * @since 2026/7/17
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class OrganizationServiceImpl implements OrganizationService {
 
     private final OrganizationRepository repository;
@@ -92,14 +88,6 @@ public class OrganizationServiceImpl implements OrganizationService {
         return repository.selectOne(Wrappers.<Organization>lambdaQuery()
                 .eq(Organization::getTenantId, tenantId)
                 .eq(Organization::getId, id));
-    }
-
-    @Override
-    public List<String> listAuthorizedIdsByUserId(String userId) {
-        return dataPermissionService.current().roles().stream()
-                .filter(role -> role.areaIds().isEmpty())
-                .flatMap(role -> role.organizationIds().stream())
-                .distinct().sorted().toList();
     }
 
     @Override
@@ -166,7 +154,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     public OrganizationVO get(String id) {
         Organization inst = repository.selectById(id);
         if (inst == null) {
-            throw new ProblemDetailsException(ErrorCode.ORGANIZATION_NOT_FOUND, "未找到ID为[%s]的组织信息".formatted(id));
+            throw new ProblemDetailsException(NOT_FOUND, "未找到指定组织信息,「ID: %s」".formatted(id));
         }
         EffectiveDataScope access = userService.getCurrentAuthenticatedUser()
                 .map(AuthenticatedUser::getEffectiveDataScope)
@@ -224,7 +212,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         apply(organization, request);
         syncCoverReference(organization, previousCover);
         if (repository.updateById(organization) != 1) {
-            throw new ProblemDetailsException(CONFLICT, "组织信息已变更，请重试");
+            throw new ProblemDetailsException(CONFLICT, "用户组信息已发生变更，请刷新后重试,「ID: %s」".formatted(id));
         }
         evictOrganizationCacheAfterCommit(access.tenantId());
         authenticatedUserCache.invalidateTenantAfterCommit(access.tenantId());
@@ -263,6 +251,7 @@ public class OrganizationServiceImpl implements OrganizationService {
 
     /**
      * Evicts the tenant's organization list only after its database write commits.
+     *
      * @param tenantId The tenant whose organization data changed.
      */
     private void evictOrganizationCacheAfterCommit(String tenantId) {
@@ -284,7 +273,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     private Organization requireManaged(String id, EffectiveDataScope access) {
         Organization organization = get(access.tenantId(), id);
         if (organization == null) {
-            throw new ProblemDetailsException(ErrorCode.ORGANIZATION_NOT_FOUND, "未找到ID为[%s]的组织信息".formatted(id));
+            throw new ProblemDetailsException(NOT_FOUND, "未找到指定组织信息,「ID: %s」".formatted(id));
         }
         if (!access.canAccessOrganization(organization.summarize())) {
             throw new ProblemDetailsException(ACCESS_DENIED);

@@ -2,8 +2,10 @@ package com.inmaytide.orbit.iam.module.tenant.support;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
+import com.inmaytide.orbit.framework.core.exception.ErrorCode;
+import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
 import com.inmaytide.orbit.framework.security.SecurityUtils;
-import org.springframework.security.access.AccessDeniedException;
+import com.inmaytide.orbit.framework.security.configuration.SecurityErrorCode;
 import org.springframework.util.StringUtils;
 
 import java.util.Objects;
@@ -30,13 +32,10 @@ public final class TenantScope {
     }
 
     public static String requireCurrentTenantId() {
-        return getCurrentTenantId()
-                .orElseThrow(() -> new AccessDeniedException("当前用户未绑定租户, 无法访问租户数据"));
+        return getCurrentTenantId().orElseThrow(() -> new ProblemDetailsException(SecurityErrorCode.TENANT_REQUIRED));
     }
 
-    public static <T> void applyTenantFilter(LambdaQueryWrapper<T> wrapper,
-                                             SFunction<T, String> tenantColumn,
-                                             String requestedTenantId) {
+    public static <T> void applyTenantFilter(LambdaQueryWrapper<T> wrapper, SFunction<T, String> tenantColumn, String requestedTenantId) {
         if (isPlatformOperator()) {
             if (StringUtils.hasText(requestedTenantId)) {
                 wrapper.eq(tenantColumn, requestedTenantId);
@@ -51,7 +50,7 @@ public final class TenantScope {
             return;
         }
         if (!Objects.equals(requireCurrentTenantId(), entityTenantId)) {
-            throw new AccessDeniedException("无权访问其他租户的数据");
+            throw new ProblemDetailsException(ErrorCode.ACCESS_DENIED);
         }
     }
 

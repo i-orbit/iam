@@ -20,8 +20,6 @@ public interface OrganizationService {
 
     List<Organization> allOfTenant(String tenantId);
 
-    List<String> listAuthorizedIdsByUserId(String userId);
-
     Map<String, String> findFieldValues(List<String> ids, SFunction<Organization, String> valueColumn);
 
     List<TreeNode<OrganizationVO>> tree();

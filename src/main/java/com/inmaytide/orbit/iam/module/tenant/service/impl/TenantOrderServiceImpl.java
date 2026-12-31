@@ -4,8 +4,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.PageDTO;
 import com.inmaytide.orbit.framework.core.domain.dto.PageResult;
+import com.inmaytide.orbit.framework.core.exception.ErrorCode;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
-import com.inmaytide.orbit.iam.constants.ErrorCode;
 import com.inmaytide.orbit.iam.module.module.domain.Module;
 import com.inmaytide.orbit.iam.module.module.repository.ModuleRepository;
 import com.inmaytide.orbit.iam.module.tenant.converter.TenantOrderConverter;
@@ -131,7 +131,7 @@ public class TenantOrderServiceImpl implements TenantOrderService {
     public TenantOrderVO update(CreateOrUpdateTenantOrderRequest request) {
         TenantOrder existing = repository.selectById(request.getId());
         if (existing == null) {
-            throw new ProblemDetailsException(ErrorCode.TENANT_ORDER_NOT_FOUND,
+            throw new ProblemDetailsException(com.inmaytide.orbit.framework.core.exception.ErrorCode.NOT_FOUND,
                     "租户订单不存在: " + request.getId());
         }
         TenantScope.checkOwnership(existing.getTenantId());
@@ -164,7 +164,7 @@ public class TenantOrderServiceImpl implements TenantOrderService {
             throw new IllegalArgumentException("租户ID不能为空");
         }
         if (tenantRepository.selectById(request.getTenantId()) == null) {
-            throw new ProblemDetailsException(ErrorCode.TENANT_NOT_FOUND,
+            throw new ProblemDetailsException(ErrorCode.NOT_FOUND,
                     "租户不存在: " + request.getTenantId());
         }
         if (StringUtils.isBlank(request.getOrderNo())) {

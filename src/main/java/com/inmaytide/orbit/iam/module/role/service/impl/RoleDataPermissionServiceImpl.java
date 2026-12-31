@@ -98,7 +98,7 @@ public class RoleDataPermissionServiceImpl implements RoleDataPermissionService 
         }
         Role role = roles.selectOne(wrapper);
         if (role == null) {
-            throw new ProblemDetailsException(ErrorCode.ROLE_NOT_FOUND);
+            throw new ProblemDetailsException(com.inmaytide.orbit.framework.core.exception.ErrorCode.NOT_FOUND);
         }
         if (role.isSharedTenantAdministrator()) {
             throw new AccessDeniedException("系统租户管理员角色的数据权限由租户范围决定");

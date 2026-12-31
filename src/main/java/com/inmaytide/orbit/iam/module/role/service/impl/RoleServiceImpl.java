@@ -1,6 +1,7 @@
 package com.inmaytide.orbit.iam.module.role.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.inmaytide.orbit.framework.core.exception.ErrorCode;
 import com.inmaytide.orbit.iam.module.organization.domain.Organization;
 import com.inmaytide.orbit.iam.module.organization.repository.OrganizationRepository;
 import java.util.Map;
@@ -13,7 +14,6 @@ import com.inmaytide.orbit.iam.module.role.domain.SaveRoleRequest;
 import java.util.Locale;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
 import com.inmaytide.orbit.framework.security.SecurityUtils;
-import com.inmaytide.orbit.iam.constants.ErrorCode;
 import com.inmaytide.orbit.iam.module.menu.domain.Menu;
 import com.inmaytide.orbit.iam.module.menu.domain.MenuType;
 import com.inmaytide.orbit.iam.module.menu.repository.MenuRepository;
@@ -119,7 +119,7 @@ public class RoleServiceImpl implements RoleService {
             if (organizationId != null && organizations.selectOne(Wrappers.<Organization>lambdaQuery()
                     .select(Organization::getId).eq(Organization::getId, organizationId)
                     .eq(Organization::getTenantId, tenantId).last("FOR UPDATE")) == null) {
-                throw new ProblemDetailsException(ErrorCode.ORGANIZATION_NOT_FOUND);
+                throw new ProblemDetailsException(com.inmaytide.orbit.framework.core.exception.ErrorCode.NOT_FOUND);
             }
             role.setOrganizationId(organizationId);
         }
@@ -174,7 +174,7 @@ public class RoleServiceImpl implements RoleService {
         Role role = roleRepository.selectOne(Wrappers.<Role>lambdaQuery()
                 .eq(Role::getId, id).eq(Role::getTenantId, tenantId).last("FOR UPDATE"));
         if (role == null) {
-            throw new ProblemDetailsException(ErrorCode.ROLE_NOT_FOUND, "未找到可管理的角色");
+            throw new ProblemDetailsException(com.inmaytide.orbit.framework.core.exception.ErrorCode.NOT_FOUND, "未找到可管理的角色");
         }
         return role;
     }
@@ -197,7 +197,7 @@ public class RoleServiceImpl implements RoleService {
         if (!ids.isEmpty()) {
             List<Menu> menus = menuRepository.selectBatchIds(ids);
             if (menus.size() != ids.size()) {
-                throw new ProblemDetailsException(ErrorCode.MENU_NOT_FOUND, "存在无效的菜单");
+                throw new ProblemDetailsException(com.inmaytide.orbit.framework.core.exception.ErrorCode.NOT_FOUND, "存在无效的菜单");
             }
             for (Menu menu : menus) {
                 if (menu.getType() == MenuType.ADMIN
@@ -220,8 +220,7 @@ public class RoleServiceImpl implements RoleService {
     private Role requireOwnedRole(String roleId) {
         Role role = roleRepository.selectById(roleId);
         if (role == null) {
-            throw new ProblemDetailsException(ErrorCode.ROLE_NOT_FOUND,
-                    "未找到ID为[%s]的角色信息".formatted(roleId));
+            throw new ProblemDetailsException(ErrorCode.NOT_FOUND, "未找到指定角色信息, [ID: %s]".formatted(roleId));
         }
         if (role.isSharedTenantAdministrator()) {
             throw new AccessDeniedException("系统租户管理员角色的菜单由租户范围决定");

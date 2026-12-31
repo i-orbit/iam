@@ -608,12 +608,13 @@
             <column name="name" type="varchar(64)">
                 <constraints nullable="false"/>
             </column>
-            <column name="type" type="varchar(32)" defaultValue="OTHER" remarks="区域类型">
+            <column name="type" type="int" defaultValue="OTHER" remarks="区域类型">
                 <constraints nullable="false"/>
             </column>
             <column name="parent_id" type="varchar(32)" remarks="父级区域"/>
             <column name="address" type="varchar(512)"/>
             <column name="description" type="varchar(512)"/>
+            <column name="show_order" type="int" remarks="排序字段"/>
             <column name="created_by" type="varchar(32)"/>
             <column name="created_at" type="timestamp" defaultValueComputed="CURRENT_TIMESTAMP">
                 <constraints nullable="false"/>
@@ -654,6 +655,9 @@
                 <constraints primaryKey="true" nullable="false"/>
             </column>
             <column name="tenant_id" type="varchar(32)" remarks="所属租户">
+                <constraints nullable="false"/>
+            </column>
+            <column name="organization_id" type="varchar(32)" remarks="所属组织">
                 <constraints nullable="false"/>
             </column>
             <column name="name" type="varchar(64)" remarks="名称">

@@ -44,7 +44,7 @@ public class Organization extends TombstoneEntity {
     private String leader;
 
     public EntitySummary summarize() {
-        return new EntitySummary(getId(), getTenantId(), getName());
+        return new EntitySummary(getId(), getTenantId(), getParentId(), getName());
     }
 
 }

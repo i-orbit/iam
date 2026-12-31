@@ -1,8 +1,8 @@
 package com.inmaytide.orbit.iam.module.tenant.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.inmaytide.orbit.framework.core.exception.ErrorCode;
 import com.inmaytide.orbit.framework.core.exception.ProblemDetailsException;
-import com.inmaytide.orbit.iam.constants.ErrorCode;
 import com.inmaytide.orbit.iam.module.menu.service.StandardMenuService;
 import com.inmaytide.orbit.iam.module.module.domain.Module;
 import com.inmaytide.orbit.iam.module.module.repository.ModuleRepository;
@@ -193,7 +193,7 @@ public class TenantModuleService {
             throw new IllegalArgumentException("租户ID不能为空");
         }
         if (tenantRepository.selectById(tenantId) == null) {
-            throw new ProblemDetailsException(ErrorCode.TENANT_NOT_FOUND,
+            throw new ProblemDetailsException(ErrorCode.NOT_FOUND,
                     "租户不存在: " + tenantId);
         }
         List<Module> basicModules = listBasicModules();

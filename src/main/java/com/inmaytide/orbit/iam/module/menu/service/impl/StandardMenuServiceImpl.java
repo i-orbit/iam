@@ -353,7 +353,7 @@ public class StandardMenuServiceImpl implements StandardMenuService {
     private StandardMenu require(String id) {
         StandardMenu menu = repository.selectById(id);
         if (menu == null) {
-            throw new ProblemDetailsException(ErrorCode.STANDARD_MENU_NOT_FOUND,
+            throw new ProblemDetailsException(com.inmaytide.orbit.framework.core.exception.ErrorCode.NOT_FOUND,
                     "未找到ID为[%s]的标准菜单".formatted(id));
         }
         return menu;
@@ -361,13 +361,13 @@ public class StandardMenuServiceImpl implements StandardMenuService {
 
     private Module requireModule(String moduleCode) {
         if (StringUtils.isBlank(moduleCode)) {
-            throw new ProblemDetailsException(ErrorCode.MODULE_NOT_FOUND, "功能模块编码不能为空");
+            throw new ProblemDetailsException(com.inmaytide.orbit.framework.core.exception.ErrorCode.NOT_FOUND, "功能模块编码不能为空");
         }
         String code = moduleCode.trim();
         Module module = moduleRepository.selectOne(Wrappers.<Module>lambdaQuery()
                 .eq(Module::getCode, code));
         if (module == null) {
-            throw new ProblemDetailsException(ErrorCode.MODULE_NOT_FOUND,
+            throw new ProblemDetailsException(com.inmaytide.orbit.framework.core.exception.ErrorCode.NOT_FOUND,
                     "功能模块[%s]不存在".formatted(code));
         }
         return module;

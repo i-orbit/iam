@@ -14,18 +14,21 @@ import org.springframework.data.redis.serializer.JacksonJsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializationContext.SerializationPair;
 import tools.jackson.databind.ObjectMapper;
 
+import java.io.Serializable;
 import java.util.List;
 
-@Configuration(proxyBeanMethods = false)
 @EnableCaching
+@Configuration(proxyBeanMethods = false)
 public class CacheConfiguration implements CachingConfigurer {
 
     public static final String ORGANIZATION_CACHE = "orbit:organization:all";
+    public static final String AREA_CACHE = "orbit:area:all";
 
     /**
      * Registers the tenant organization cache with typed JSON values.
+     *
      * @param connectionFactory The application's Redis connection factory.
-     * @param objectMapper The application's JSON mapper.
+     * @param objectMapper      The application's JSON mapper.
      * @return The cache manager with the organization cache registered at startup.
      */
     @Bean
@@ -35,8 +38,12 @@ public class CacheConfiguration implements CachingConfigurer {
         var organizationCache = RedisCacheConfiguration.defaultCacheConfig()
                 .serializeValuesWith(SerializationPair.fromSerializer(serializer))
                 .disableCachingNullValues();
+        var areaCache = RedisCacheConfiguration.defaultCacheConfig()
+                .serializeValuesWith(SerializationPair.fromSerializer(serializer))
+                .disableCachingNullValues();
         return RedisCacheManager.builder(connectionFactory)
                 .withCacheConfiguration(ORGANIZATION_CACHE, organizationCache)
+                .withCacheConfiguration(AREA_CACHE, areaCache)
                 .disableCreateOnMissingCache()
                 .build();
     }
